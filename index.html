@@ -562,7 +562,10 @@ let CH={"Airbnb":{fee:15.5,vat:20,acct:"bank"},"Booking.com":{fee:15,vat:20,acct
 const DISC={none:0,weekly:10,monthly:30,early:20};
 const DTLABEL={none:"بدون",weekly:"أسبوعي",monthly:"شهري",early:"مبكر",custom:"مخصّص"};
 const STLABEL={upcoming:["Upcoming","قادم"],inhouse:["In-house","مستمر"],completed:["Completed","منتهي"],cancelled:["Cancelled","ملغى"]};
-const ECAT=["تنظيف","غسيل","تصريح السلطات","نقل","اشتراكات","صيانة","مرافق","تجهيزات","تسويق","رسوم","سنديك","ماء","كهرباء","إنترنت","هاتف","رواتب","ذكاء اصطناعي","أخرى"];
+const CATGROUPS=[["تشغيل الشقق",["تنظيف","غسيل","مستلزمات","تشغيل"]],["المرافق والاشتراكات",["ماء وكهرباء","اشتراكات"]],["العقار",["سنديك","صيانة"]],["الموظفون",["رواتب","نقل"]],["التسويق والرسوم",["تسويق","رسوم بنكية","تصريح السلطات"]],["إدارية وقانونية",["مصاريف قانونية","تأمين","ضرائب","محاسبة"]],["التجهيزات (تأسيس)",["تجهيزات"]],["أخرى",["أخرى"]]];
+const ECAT=[].concat.apply([],CATGROUPS.map(g=>g[1]));
+const CATRENAME={"رسوم":"رسوم بنكية"};
+function catGroup(c){for(const g of CATGROUPS){if(g[1].indexOf(c)>=0)return g[0];}return "أخرى";}
 const EMETHOD=["نقداً","تحويل","بطاقة","أخرى"];
 const PRI={high:["عالٍ","High"],med:["متوسط","Medium"],low:["منخفض","Low"]};
 const LEAK_RE=/تسريب|تسرب|تسرّب|سرّب|leak|fuite|فيضان|inond/i;function mtIsLeak(t){return LEAK_RE.test(String(t||""));}
@@ -611,7 +614,7 @@ function defaultData(){
   add("DO-2026-008","ضيف ٨","Dar 62","Airbnb","2026-08-10","2026-08-15",1600,"early");
   add("DO-2026-009","ضيف ٩","Dar 45","Booking.com","2026-08-18","2026-09-17",1000,"monthly");
   const E=[]; let ei=1; const ae=(date,unit,cat,desc,amount,method)=>{E.push({id:5000+ei,serial:ei,date,unit,cat,desc,amount,method});ei++;};
-  ae("2026-07-03","عام","مرافق","فاتورة الكهرباء والماء",1850,"تحويل");
+  ae("2026-07-03","عام","ماء وكهرباء","فاتورة الكهرباء والماء",1850,"تحويل");
   ae("2026-07-08","Dar 62","تنظيف","تنظيف عميق بعد المغادرة",400,"نقداً");
   ae("2026-07-12","Dar 45","تجهيزات","استبدال ستائر",1200,"بطاقة");
   ae("2026-07-20","عام","تسويق","تصوير احترافي للشقق",2500,"تحويل");
@@ -625,7 +628,7 @@ function defaultData(){
 }
 let READONLY=false;
 function load(){try{if(READONLY&&typeof SNAPSHOT_DATA!=="undefined"){D=JSON.parse(JSON.stringify(SNAPSHOT_DATA));}else{const raw=localStorage.getItem(LSKEY);if(raw){D=JSON.parse(raw);}}}catch(e){}migrate();}
-function migrate(){if(!D||!D.units||!D.bookings)D=defaultData();if(!D.expenses)D.expenses=[];if(!D.maintenance)D.maintenance=[];if(!D.gseq)D.gseq=1010;if(!D.channels)D.channels=JSON.parse(JSON.stringify(CH));CH=D.channels;Object.keys(CH).forEach(k=>{if(!CH[k].acct)CH[k].acct=(k==="Direct")?"cash":"bank";});D.units.forEach(u=>{if(!Array.isArray(u.photos))u.photos=u.photo?[u.photo]:[];u.photos=u.photos.map(p=>typeof p==="string"?{src:p,cat:"other"}:p);if(u.descFr==null)u.descFr="";if(!u.show)u.show={price:u.rate,disc:0,promoAr:"عرض خاص",promoEn:"Special offer",promoFr:"Offre spéciale"};});if(!D.auth)D.auth={enabled:false,hash:"",username:""};if(D.auth.username===undefined)D.auth.username="";D.units.forEach(u=>{if(u.liveDate===undefined)u.liveDate="";if(u.waterMeter===undefined)u.waterMeter="";if(u.elecMeter===undefined)u.elecMeter="";});if(!D.biz)D.biz={nameAr:"دار أوشيا",brandEn:"Dar Ocea",tagline:"نظام التسيير · Suite",subEn:"Seafront Residence · Tangier",subAr:"إقامة واجهة البحر · طنجة",phone:"+212 667 973 574",locEn:"Ghandouri, Tangier, Morocco",locAr:"حي الغندوري، طنجة، المغرب",owner:"حنان الجعادي (Hanan El Jaadi)",place:"دار أوشيا · حي الغندوري، طنجة",navy:"#0F3557",gold:"#C9A227"};D.bookings.forEach(b=>{if(!Array.isArray(b.extras))b.extras=[];if(b.guestId===undefined)b.guestId="";if(b.passport===undefined)b.passport="";if(b.phone===undefined)b.phone="";if(b.guestCount===undefined)b.guestCount="";if(b.nationality===undefined)b.nationality="";});D.expenses.forEach(e=>{if(e.paid===undefined)e.paid=true;if(!e.paidDate)e.paidDate=e.date;if(!e.method)e.method="نقداً";});if(!D.cashSettings)D.cashSettings={openingDate:(new Date().getFullYear())+"-01-01",openingCash:0,openingBank:0,minCash:0};if(D.cashSettings.minCash===undefined)D.cashSettings.minCash=D.cashSettings.openingCash||0;if(!D.cashTransfers)D.cashTransfers=[];if(!D.expenseDefaults)D.expenseDefaults={"رواتب":4500,"إنترنت":500,"هاتف":59,"تنظيف":200,"تشغيل":200};if(!D.mtLeakFixed){D.maintenance.forEach(m=>{if(mtIsLeak(m.issue)&&m.priority!=="high")m.priority="high";});D.mtLeakFixed=true;}const ids=[...D.bookings,...(D.expenses||[]),...(D.maintenance||[])].map(x=>x.id||0);seq=Math.max(0,...ids)+1;}
+function migrate(){if(!D||!D.units||!D.bookings)D=defaultData();if(!D.expenses)D.expenses=[];D.expenses.forEach(e=>{if(CATRENAME[e.cat])e.cat=CATRENAME[e.cat];});if(D.autoExp&&D.autoExp.monthly)D.autoExp.monthly.forEach(it=>{if(CATRENAME[it.cat])it.cat=CATRENAME[it.cat];});if(D.expenseDefaults)Object.keys(CATRENAME).forEach(k=>{if(D.expenseDefaults[k]!==undefined&&D.expenseDefaults[CATRENAME[k]]===undefined){D.expenseDefaults[CATRENAME[k]]=D.expenseDefaults[k];delete D.expenseDefaults[k];}});if(!D.maintenance)D.maintenance=[];if(!D.gseq)D.gseq=1010;if(!D.channels)D.channels=JSON.parse(JSON.stringify(CH));CH=D.channels;Object.keys(CH).forEach(k=>{if(!CH[k].acct)CH[k].acct=(k==="Direct")?"cash":"bank";});D.units.forEach(u=>{if(!Array.isArray(u.photos))u.photos=u.photo?[u.photo]:[];u.photos=u.photos.map(p=>typeof p==="string"?{src:p,cat:"other"}:p);if(u.descFr==null)u.descFr="";if(!u.show)u.show={price:u.rate,disc:0,promoAr:"عرض خاص",promoEn:"Special offer",promoFr:"Offre spéciale"};});if(!D.auth)D.auth={enabled:false,hash:"",username:""};if(D.auth.username===undefined)D.auth.username="";D.units.forEach(u=>{if(u.liveDate===undefined)u.liveDate="";if(u.waterMeter===undefined)u.waterMeter="";if(u.elecMeter===undefined)u.elecMeter="";});if(!D.biz)D.biz={nameAr:"دار أوشيا",brandEn:"Dar Ocea",tagline:"نظام التسيير · Suite",subEn:"Seafront Residence · Tangier",subAr:"إقامة واجهة البحر · طنجة",phone:"+212 667 973 574",locEn:"Ghandouri, Tangier, Morocco",locAr:"حي الغندوري، طنجة، المغرب",owner:"حنان الجعادي (Hanan El Jaadi)",place:"دار أوشيا · حي الغندوري، طنجة",navy:"#0F3557",gold:"#C9A227"};D.bookings.forEach(b=>{if(!Array.isArray(b.extras))b.extras=[];if(b.guestId===undefined)b.guestId="";if(b.passport===undefined)b.passport="";if(b.phone===undefined)b.phone="";if(b.guestCount===undefined)b.guestCount="";if(b.nationality===undefined)b.nationality="";});D.expenses.forEach(e=>{if(e.paid===undefined)e.paid=true;if(!e.paidDate)e.paidDate=e.date;if(!e.method)e.method="نقداً";});if(!D.cashSettings)D.cashSettings={openingDate:(new Date().getFullYear())+"-01-01",openingCash:0,openingBank:0,minCash:0};if(D.cashSettings.minCash===undefined)D.cashSettings.minCash=D.cashSettings.openingCash||0;if(!D.cashTransfers)D.cashTransfers=[];if(!D.expenseDefaults)D.expenseDefaults={"رواتب":4500,"إنترنت":500,"هاتف":59,"تنظيف":200,"تشغيل":200};if(!D.mtLeakFixed){D.maintenance.forEach(m=>{if(mtIsLeak(m.issue)&&m.priority!=="high")m.priority="high";});D.mtLeakFixed=true;}const ids=[...D.bookings,...(D.expenses||[]),...(D.maintenance||[])].map(x=>x.id||0);seq=Math.max(0,...ids)+1;}
 function save(){if(READONLY){toast("🔒 عرضٌ للاطّلاع فقط");return;}try{localStorage.setItem(LSKEY,JSON.stringify(D));}catch(e){}writeFileMaybe();}
 function backup(){const blob=new Blob([JSON.stringify(D)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="DarOcea_Backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("تم تنزيل النسخة الاحتياطية");}
 document.getElementById("restoreFile").addEventListener("change",e=>{const inp=e.target;const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{let o=JSON.parse(r.result);if(o&&!o.units&&o.data&&o.data.units)o=o.data;if(o&&o.units&&o.bookings){const nE=Array.isArray(o.expenses)?o.expenses.length:0;const cur=(D&&D.expenses)?D.expenses.length:0;if(!nE&&cur&&!confirm("⚠ الملف المختار لا يحتوي أي مصروف، بينما في البرنامج الآن "+cur+" مصروفاً. الاستعادة ستستبدلها بملف بلا مصاريف. هل تتابع؟")){inp.value="";return;}D=o;migrate();save();setView(CURRENT);toast("✓ تمت الاستعادة: "+D.bookings.length+" حجزاً · "+D.expenses.length+" مصروفاً");}else toast("⚠︎ ملف غير صالح");}catch(err){toast("⚠︎ ملف غير صالح");}inp.value="";};r.readAsText(f);});
@@ -938,7 +941,7 @@ function repTypeChange(){repType=val("repType");
   const hints={bookings:"إشغال ودخل الشقق للفترة — يُحتسب المتاح منذ تاريخ تشغيل كل شقة (مقارنة عادلة).",expenses:"مصاريف الفترة مع الإجمالي والتوزيع حسب الفئة.",maintenance:"مهام الصيانة في الفترة مع الحالات والتكلفة."};
   document.getElementById("repHint").textContent=hints[repSubject]||"";renderRep();}
 function repRange(){
-  if(repType==="range"){const f=val("repFrom"),t=val("repTo");const ds=pIso(f)||new Date();const dt=pIso(t)||ds;const s=new Date(ds.getFullYear(),ds.getMonth(),ds.getDate(),12);const e=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1,12);return {s,e,pe:fmtDMY(f)+" — "+fmtDMY(t),pa:fmtDMY(f)+" ← "+fmtDMY(t)};}
+  if(repType==="range"){const f=val("repFrom"),t=val("repTo");const ds=pIso(f)||new Date();const dt=pIso(t)||ds;const s=new Date(ds.getFullYear(),ds.getMonth(),ds.getDate(),12);const e=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1,12);return {s,e,pe:"\u2066"+fmtDMY(f)+" — "+fmtDMY(t)+"\u2069",pa:fmtDMY(f)+" ← "+fmtDMY(t)};}
   if(repType==="weekly"){const s=mondayOf(pIso(val("repDate"))||new Date());const e=new Date(s);e.setDate(e.getDate()+7);const last=new Date(e);last.setDate(last.getDate()-1);return {s,e,pe:`${pad2(s.getDate())} ${M3[s.getMonth()]} – ${pad2(last.getDate())} ${M3[last.getMonth()]} ${last.getFullYear()}`,pa:`${fmtAr(isoOf(s))} — ${fmtAr(isoOf(last))}`};}
   if(repType==="daily"){const d=pIso(val("repDate"))||new Date();const s=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12);const e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,12);return {s,e,pe:fmtDMY(val("repDate")),pa:fmtAr(val("repDate"))};}
   const ym=val("repMonth");const [Y,Mo]=ym.split("-").map(Number);const s=new Date(Y,Mo-1,1,12),e=new Date(Y,Mo,1,12);return {s,e,pe:`${MONTHS_EN[Mo-1]} ${Y}`,pa:`${MONTHS_AR[Mo-1]} ${Y}`};}
@@ -996,10 +999,10 @@ function renderRepDaily(){const iso=val("repDate")||todayIso();const dd=pIso(iso
    <div class="sect"><span>Units status</span><span class="ar-in">حالة الشقق</span></div>
    <div class="tbl"><table><thead><tr><th class="l">Unit<span class="ar">الشقة</span></th><th>Status<span class="ar">الحالة</span></th><th class="l">Guest<span class="ar">الضيف</span></th><th class="l">Channel<span class="ar">القناة</span></th><th>Checkout<span class="ar">المغادرة</span></th></tr></thead><tbody>${rows}</tbody></table></div>${sheetFoot()}`;}
 function exportRepCSV(){let csv="",name="";const r=repRange();
-  if(repSubject==="expenses"){const list=acctExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,expenses\nRange,"+r.pe+"\nCurrency,"+CUR()+"\nDate,Unit,Category,Description,Amount\n";list.forEach(x=>{csv+=[x.date,x.unit,x.cat,String(x.desc||"").replace(/,/g,";"),x.amount].join(",")+"\n";});name="Expenses";}
-  else if(repSubject==="maintenance"){const list=D.maintenance.filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,maintenance\nRange,"+r.pe+"\nCurrency,"+CUR()+"\nDate,Unit,Issue,Priority,Status,Cost\n";list.forEach(x=>{csv+=[x.date,x.unit,String(x.issue||"").replace(/,/g,";"),x.priority,x.status,x.cost||0].join(",")+"\n";});name="Maintenance";}
+  if(repSubject==="expenses"){const list=acctExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,expenses\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nDate,Unit,Category,Description,Amount\n";list.forEach(x=>{csv+=[x.date,x.unit,x.cat,String(x.desc||"").replace(/,/g,";"),x.amount].join(",")+"\n";});name="Expenses";}
+  else if(repSubject==="maintenance"){const list=D.maintenance.filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,maintenance\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nDate,Unit,Issue,Priority,Status,Cost\n";list.forEach(x=>{csv+=[x.date,x.unit,String(x.issue||"").replace(/,/g,";"),x.priority,x.status,x.cost||0].join(",")+"\n";});name="Maintenance";}
   else if(repType==="daily"){const iso=val("repDate")||todayIso();const dd=pIso(iso);csv="Type,daily\nDate,"+iso+"\nUnit,Status,Guest,Channel,Checkout\n";D.units.forEach(u=>{const b=D.bookings.find(x=>x.unit===u.name&&statusOf(x)!=="cancelled"&&pIso(x.ci)<=dd&&dd<pIso(x.co));csv+=[u.name,(b?"Booked":"Available"),(b?b.guest:""),(b?b.channel:""),(b?b.co:"")].join(",")+"\n";});name="Daily";}
-  else{const {agg}=aggRange(r.s,r.e);csv="Type,occupancy\nRange,"+r.pe+"\nCurrency,"+CUR()+"\nUnit,Booked,Available,Gross,Net\n";agg.forEach(a=>{csv+=[a.name,a.booked,a.available,Math.round(a.gross||0),Math.round(a.income)].join(",")+"\n";});name="Occupancy";}
+  else{const {agg}=aggRange(r.s,r.e);csv="Type,occupancy\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nUnit,Booked,Available,Gross,Net\n";agg.forEach(a=>{csv+=[a.name,a.booked,a.available,Math.round(a.gross||0),Math.round(a.income)].join(",")+"\n";});name="Occupancy";}
   const blob=new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="DarOcea_"+name+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("✓ تم تصدير CSV");}
 
 /* ---------- INVOICES ---------- */
@@ -1121,11 +1124,11 @@ AFTER.expenses=function(){const dze=document.getElementById("expDrop");if(dze){d
   const dz=document.getElementById("expDrop");if(dz){dz.ondragover=e=>{e.preventDefault();dz.style.background="rgba(201,162,39,.28)";};dz.ondragleave=()=>{dz.style.background="var(--gold-tint)";};dz.ondrop=e=>{e.preventDefault();dz.style.background="var(--gold-tint)";const f=e.dataTransfer.files[0];if(f){const r=new FileReader();r.onload=()=>{if(confirm("سيُضاف محتوى الملف إلى مصاريفك الحالية. متابعة؟"))importExpensesCSV(r.result);};r.readAsText(f,"utf-8");}};}
   const ci=document.getElementById("expCsv");if(ci&&!ci._wired){ci._wired=1;ci.addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(confirm("سيُضاف محتوى الملف إلى مصاريفك الحالية. متابعة؟"))importExpensesCSV(r.result);};r.readAsText(f,"utf-8");e.target.value="";});}
   newExp();renderExpSheet();};
-const _EXPCAT={utilities:"مرافق",cleaning:"تنظيف",maintenance:"صيانة","operating costs":"تشغيل",transport:"نقل",commission:"عمولة",other:"أخرى",equipment:"تجهيزات",marketing:"تسويق",fees:"رسوم",supplies:"لوازم",salary:"أجور",syndic:"تسيير (Syndic)",rent:"كراء",insurance:"تأمين"};
+const _EXPCAT={utilities:"ماء وكهرباء",cleaning:"تنظيف",maintenance:"صيانة","operating costs":"تشغيل",transport:"نقل",commission:"عمولة",other:"أخرى",equipment:"تجهيزات",marketing:"تسويق",fees:"رسوم بنكية",supplies:"لوازم",salary:"أجور",syndic:"تسيير (Syndic)",rent:"كراء",insurance:"تأمين"};
 const _EXPMETH={cash:"نقداً",online:"إلكتروني","bank transfer":"تحويل بنكي",card:"بطاقة",transfer:"تحويل"};
 
 function expenseCats(){const extra=[...new Set(D.expenses.map(e=>e.cat).filter(c=>c&&!ECAT.includes(c)))];return ECAT.concat(extra);}
-function fillCats(selected){const el=document.getElementById("eCat");if(!el)return;el.innerHTML=expenseCats().map(c=>`<option>${esc(c)}</option>`).join("")+'<option value="__custom__">＋ فئة أخرى…</option>';if(selected!=null)el.value=selected;}
+function fillCats(selected){const el=document.getElementById("eCat");if(!el)return;const _ex=expenseCats().filter(c=>ECAT.indexOf(c)<0);el.innerHTML=CATGROUPS.map(g=>`<optgroup label="${esc(g[0])}">`+g[1].map(c=>`<option>${esc(c)}</option>`).join("")+`</optgroup>`).join("")+(_ex.length?`<optgroup label="فئات أخرى">`+_ex.map(c=>`<option>${esc(c)}</option>`).join("")+`</optgroup>`:"")+'<option value="__custom__">＋ فئة أخرى…</option>';if(selected!=null)el.value=selected;}
 function toggleCatCustom(){const w=document.getElementById("eCatWrap");if(!w)return;const v=document.getElementById("eCat").value;const cust=v==="__custom__";w.style.display=cust?"block":"none";if(cust){const c=document.getElementById("eCatCustom");c.value="";c.focus();}
   const amtEl=document.getElementById("eAmount");if(amtEl&&!amtEl.value&&D.expenseDefaults&&D.expenseDefaults[v]!==undefined){amtEl.value=D.expenseDefaults[v];}
 }
@@ -1168,7 +1171,7 @@ function expTypeChange(){expType=val("eType");
   renderExpSheet();
 }
 function expRange(){
-  if(expType==="range"){const f=val("eFrom"),t=val("eTo");const ds=pIso(f)||new Date();const dt=pIso(t)||ds;const s=new Date(ds.getFullYear(),ds.getMonth(),ds.getDate(),12);const e=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1,12);return {s,e,pe:fmtDMY(f)+" — "+fmtDMY(t),pa:fmtDMY(f)+" ← "+fmtDMY(t)};}
+  if(expType==="range"){const f=val("eFrom"),t=val("eTo");const ds=pIso(f)||new Date();const dt=pIso(t)||ds;const s=new Date(ds.getFullYear(),ds.getMonth(),ds.getDate(),12);const e=new Date(dt.getFullYear(),dt.getMonth(),dt.getDate()+1,12);return {s,e,pe:"\u2066"+fmtDMY(f)+" — "+fmtDMY(t)+"\u2069",pa:fmtDMY(f)+" ← "+fmtDMY(t)};}
   if(expType==="weekly"){const s=mondayOf(pIso(val("eWeekDate"))||new Date());const e=new Date(s);e.setDate(e.getDate()+7);const last=new Date(e);last.setDate(last.getDate()-1);return {s,e,pe:`${pad2(s.getDate())} ${M3[s.getMonth()]} – ${pad2(last.getDate())} ${M3[last.getMonth()]} ${last.getFullYear()}`,pa:`${fmtAr(isoOf(s))} — ${fmtAr(isoOf(last))}`};}
   if(expType==="yearly"){const Y=Number(val("eYear"))||new Date().getFullYear();const s=new Date(Y,0,1,12),e=new Date(Y+1,0,1,12);return {s,e,pe:String(Y),pa:""};}
   const ym=val("eMonth")||D.month;const p=ym.split("-").map(Number);const s=new Date(p[0],p[1]-1,1,12),e=new Date(p[0],p[1],1,12);return {s,e,pe:`${MONTHS_EN[p[1]-1]} ${p[0]}`,pa:`${MONTHS_AR[p[1]-1]} ${p[0]}`};
@@ -1799,7 +1802,7 @@ function importExpensesCSV(text){
   const find=(...names)=>{for(const n of names){let i=hdr.findIndex(h=>h===n);if(i>=0)return i;i=hdr.findIndex(h=>h.includes(n));if(i>=0)return i;}return -1;};
   const iDate=find("date","التاريخ"),iUnit=find("unit name","unit","الشقة"),iType=find("expense type","type","category","الفئة","النوع"),iAmt=find("amount","المبلغ"),iPay=find("payment","method","الدفع"),iTo=find("paid to","vendor","المستفيد"),iNote=find("notes","note","البيان","ملاحظات");
   if(iDate<0||iAmt<0){toast("⚠︎ لم يتم العثور على أعمدة التاريخ/المبلغ");return;}
-  const CATMAP={utilities:"مرافق",cleaning:"تنظيف",maintenance:"صيانة",repairs:"صيانة","operating costs":"تشغيل",operating:"تشغيل",transport:"نقل",commission:"رسوم",furniture:"تجهيزات",supplies:"مستلزمات",marketing:"تسويق",syndic:"سنديك",salary:"رواتب",salaries:"رواتب",rent:"كراء",insurance:"تأمين",taxes:"ضرائب",tax:"ضرائب",other:"أخرى"};
+  const CATMAP={utilities:"ماء وكهرباء",cleaning:"تنظيف",maintenance:"صيانة",repairs:"صيانة","operating costs":"تشغيل",operating:"تشغيل",transport:"نقل",commission:"رسوم بنكية",furniture:"تجهيزات",supplies:"مستلزمات",marketing:"تسويق",syndic:"سنديك",salary:"رواتب",salaries:"رواتب",rent:"كراء",insurance:"تأمين",taxes:"ضرائب",tax:"ضرائب",other:"أخرى"};
   const PAYMAP={cash:"نقداً",online:"أونلاين","bank transfer":"تحويل",transfer:"تحويل",card:"بطاقة"};
   let added=0,skipped=0,maint=0;
   for(let r=1;r<rows.length;r++){const row=rows[r];
@@ -2161,14 +2164,14 @@ function setPassword(){
 
 /* ===== automatic expenses: after checkout, monthly, yearly ===== */
 function _defMonthly(){const y=todayIso().slice(0,4);return [
- {key:"nfx",cat:"اشتراكات",desc:"اشتراك نتفليكس",amount:120,method:"بطاقة",when:"start",scope:"general",from:y+"-01-01"},
- {key:"tel",cat:"هاتف",desc:"اشتراك الهاتف",amount:59,method:"نقداً",when:"start",scope:"general"},
- {key:"wifi",cat:"إنترنت",desc:"اشتراك الإنترنت (حصة الشقة)",amount:100,method:"نقداً",when:"start",scope:"each"},
- {key:"bill",cat:"مرافق",desc:"فاتورة الماء والكهرباء",amount:0,blank:true,unpaid:true,method:"تحويل",when:"day",day:20,scope:"each",skip:["مرافق","ماء","كهرباء"]},
+ {key:"nfx",cat:"اشتراكات",sig:"netf|نتفل",desc:"اشتراك نتفليكس",amount:119,method:"بطاقة",when:"start",scope:"general",from:y+"-01-01"},
+ {key:"tel",cat:"اشتراكات",sig:"mobile|جوال|هاتف|phone",desc:"اشتراك الهاتف",amount:59,method:"نقداً",when:"start",scope:"general"},
+ {key:"wifi",cat:"اشتراكات",sig:"internet|إنترنت|انترنت|wifi",desc:"اشتراك الإنترنت (حصة الشقة)",amount:100,method:"نقداً",when:"start",scope:"each"},
+ {key:"bill",cat:"ماء وكهرباء",desc:"فاتورة الماء والكهرباء",amount:0,blank:true,unpaid:true,method:"تحويل",when:"day",day:20,scope:"each",skip:["مرافق","ماء","كهرباء","ماء وكهرباء"]},
  {key:"sal",cat:"رواتب",desc:"راتب شهري",amount:4500,method:"نقداً",when:"end",scope:"general"},
  {key:"trn",cat:"نقل",desc:"مصاريف النقل (حدّ أدنى)",amount:500,method:"نقداً",when:"end",scope:"general"},
- {key:"cld",cat:"ذكاء اصطناعي",desc:"اشتراك Claude",amount:200,method:"بطاقة",when:"start",scope:"general"},
- {key:"bnk",cat:"رسوم",desc:"عمولة بنكية (75 + 12 + 2.75)",amount:89.75,method:"تحويل",when:"end",scope:"general"}];}
+ {key:"cld",cat:"اشتراكات",sig:"claude|كلاود",desc:"اشتراك Claude",amount:200,method:"بطاقة",when:"start",scope:"general"},
+ {key:"bnk",cat:"رسوم بنكية",desc:"عمولة بنكية (75 + 12 + 2.75)",amount:89.75,method:"تحويل",when:"end",scope:"general"}];}
 function ensureAutoExp(){
   if(!D.autoExp)D.autoExp={enabled:true,from:todayIso(),method:"نقداً",items:[{cat:"تنظيف",desc:"تنظيف بعد المغادرة",amount:200},{cat:"غسيل",desc:"غسيل الملاءات والفوط",amount:200},{cat:"تصريح السلطات",desc:"التصريح عند السلطات",amount:50,perGuest:true}]};
   const a=D.autoExp;
@@ -2179,6 +2182,7 @@ function ensureAutoExp(){
     a.yearlyOn=true;a.yearlyFrom=+todayIso().slice(0,4);a.yearly={key:"syn",cat:"سنديك",desc:"مستحقات السنديك",month:3,method:"تحويل",spread:12,amounts:am};
   }
   if(a.monthly){const dm=_defMonthly();["cld","bnk"].forEach(k=>{if(!a.monthly.some(x=>x.key===k)){const it=dm.find(x=>x.key===k);if(it)a.monthly.push(it);}});}
+  if(a.monthly){const dm2=_defMonthly();a.monthly.forEach(it=>{const d0=dm2.find(x=>x.key===it.key);if(!d0)return;if(d0.sig&&!it.sig)it.sig=d0.sig;if(["tel","wifi","cld","nfx"].indexOf(it.key)>=0)it.cat="اشتراكات";if(it.key==="bill"){it.cat="ماء وكهرباء";it.skip=["مرافق","ماء","كهرباء","ماء وكهرباء"];}});}
   return a;
 }
 function maintExpenses(){return (D.maintenance||[]).filter(m=>m.status==="done"&&Number(m.cost)>0).map(m=>({id:"m"+m.id,serial:m.serial,date:m.date,unit:m.unit,cat:"صيانة",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,_maint:true}));}
@@ -2225,7 +2229,7 @@ function runAutoExpenses(){
             const key=ym+"|"+it.key+"|"+u;if(a.done[key])return;a.done[key]=true;
             if(!(it.amount>0)&&!it.blank)return;
             const sk=it.skip||[it.cat];
-            if(D.expenses.some(e=>e.unit===u&&sk.indexOf(e.cat)>=0&&String(e.date).slice(0,7)===ym))return;
+            const sg=(!it.skip&&it.sig)?new RegExp(it.sig,"i"):null;if(D.expenses.some(e=>e.unit===u&&sk.indexOf(e.cat)>=0&&String(e.date).slice(0,7)===ym&&(!sg||sg.test(e.desc||""))))return;
             const pd=!it.unpaid;
             D.expenses.push(_newExp({date:date,unit:u,cat:it.cat,desc:it.desc,amount:+it.amount||0,method:it.method||"نقداً",paid:pd,paidDate:pd?date:"",needsAmount:!(it.amount>0)}));
             n++;
@@ -2338,6 +2342,8 @@ function renderExpAn(){
   const byCat={};L.forEach(e=>{const o=byCat[e.cat]=byCat[e.cat]||{amt:0,n:0};o.amt+=e.amount;o.n++;});
   const pCat={};P.forEach(e=>{pCat[e.cat]=(pCat[e.cat]||0)+e.amount;});
   const cats=Object.keys(byCat).sort((a,b)=>byCat[b].amt-byCat[a].amt);
+  const byGrp={},pGrp={};L.forEach(e=>{const g=catGroup(e.cat);const o=byGrp[g]=byGrp[g]||{amt:0,n:0};o.amt+=e.amount;o.n++;});P.forEach(e=>{const g=catGroup(e.cat);pGrp[g]=(pGrp[g]||0)+e.amount;});
+  const grpRows=CATGROUPS.map(g=>g[0]).filter(g=>byGrp[g]).map(g=>`<tr><td class="l">${esc(g)}</td><td class="net">${money(byGrp[g].amt)} ${CUR()}</td><td>${pct(total?byGrp[g].amt/total*100:0)}</td><td>${byGrp[g].n}</td>${yv!=="all"?`<td>${money(pGrp[g]||0)} ${CUR()}</td><td>${(pGrp[g]||0)>0?_delta(byGrp[g].amt,pGrp[g]):"—"}</td>`:""}</tr>`).join("");
   const catRows=cats.map(c=>`<tr><td class="l">${esc(c)}</td><td class="net">${money(byCat[c].amt)} ${CUR()}</td><td>${pct(total?byCat[c].amt/total*100:0)}</td><td>${byCat[c].n}</td><td>${money(byCat[c].amt/byCat[c].n)}</td>${yv!=="all"?`<td>${money(pCat[c]||0)}</td><td>${_delta(byCat[c].amt,pCat[c]||0)}</td>`:""}</tr>`).join("");
   // units
   const byUnit={};L.forEach(e=>{const o=byUnit[e.unit]=byUnit[e.unit]||{amt:0,cats:{}};o.amt+=e.amount;o.cats[e.cat]=(o.cats[e.cat]||0)+e.amount;});
@@ -2364,6 +2370,7 @@ function renderExpAn(){
    +`<hr class="rule">${kpis}`
    +(L.length?`
    ${trendRows?`<div class="sect"><span>Trend</span><span class="ar-in">الاتجاه ${trendTitle}</span></div>${chart}<div class="tbl"><table><thead><tr><th class="l">Period<span class="ar">الفترة</span></th><th>Entries<span class="ar">العدد</span></th><th>Expenses<span class="ar">المصاريف</span></th><th>Revenue<span class="ar">الدخل الإجمالي</span></th><th>% Rev<span class="ar">النسبة</span></th><th>Change<span class="ar">التغيّر</span></th></tr></thead><tbody>${trendRows}</tbody></table></div>`:""}
+   <div class="sect"><span>By Group</span><span class="ar-in">حسب المجموعة</span></div><div class="tbl"><table><thead><tr><th class="l">Group<span class="ar">المجموعة</span></th><th>Amount<span class="ar">المبلغ</span></th><th>Share<span class="ar">الحصة</span></th><th>Entries<span class="ar">العدد</span></th>${yv!=="all"?`<th>${+yv-1}<span class="ar">السنة السابقة</span></th><th>Δ<span class="ar">التغيّر</span></th>`:""}</tr></thead><tbody>${grpRows}</tbody></table></div>
    <div class="sect"><span>By Category</span><span class="ar-in">حسب الفئة</span></div><div class="tbl"><table><thead><tr><th class="l">Category<span class="ar">الفئة</span></th><th>Amount<span class="ar">المبلغ</span></th><th>Share<span class="ar">النسبة</span></th><th>Entries<span class="ar">العدد</span></th><th>Avg<span class="ar">المتوسط</span></th>${yv!=="all"?`<th>${+yv-1}</th><th>Change<span class="ar">التغيّر</span></th>`:""}</tr></thead><tbody>${catRows}</tbody></table></div>
    ${matrix}
    <div class="sect"><span>By Unit</span><span class="ar-in">حسب الشقة</span></div><div class="tbl"><table><thead><tr><th class="l">Unit<span class="ar">الشقة</span></th><th>Expenses<span class="ar">المصاريف</span></th><th>Share<span class="ar">النسبة</span></th><th>Per Night<span class="ar">لكل ليلة</span></th><th>% of Unit Revenue<span class="ar">من دخل الشقة</span></th><th class="l">Top Category<span class="ar">أعلى فئة</span></th></tr></thead><tbody>${unitRows}</tbody></table></div>
@@ -2569,25 +2576,26 @@ function renderInsights(){
 
 /* ===== MONTHLY RECURRING EXPENSES REVIEW ===== */
 const RECUR_ROWS=[
- {k:"bill",label:"ماء وكهرباء",perUnit:true,cat:"مرافق",desc:"فاتورة الماء والكهرباء",method:"تحويل",when:"day",paid:false},
- {k:"net",label:"الإنترنت",unit:"عام",cat:"إنترنت",desc:"اشتراك الإنترنت",method:"نقداً",when:"start",def:500,fixed:true},
- {k:"tel",label:"الهاتف",unit:"عام",cat:"هاتف",desc:"اشتراك الهاتف",method:"نقداً",when:"start",def:59,fixed:true},
- {k:"nfx",label:"اشتراك نتفليكس",unit:"عام",cat:"اشتراكات",desc:"اشتراك نتفليكس",method:"بطاقة",when:"start",def:120,fixed:true},
- {k:"ai",label:"اشتراك Claude (ذكاء اصطناعي)",unit:"عام",cat:"ذكاء اصطناعي",desc:"اشتراك Claude",method:"بطاقة",when:"start",def:200,fixed:true},
+ {k:"bill",label:"ماء وكهرباء",perUnit:true,cat:"ماء وكهرباء",desc:"فاتورة الماء والكهرباء",method:"تحويل",when:"day",paid:false},
+ {k:"net",label:"الإنترنت",unit:"عام",cat:"اشتراكات",desc:"اشتراك الإنترنت",method:"نقداً",when:"start",def:500,fixed:true},
+ {k:"tel",label:"الهاتف",unit:"عام",cat:"اشتراكات",desc:"اشتراك الهاتف",method:"نقداً",when:"start",def:59,fixed:true},
+ {k:"nfx",label:"اشتراك نتفليكس",unit:"عام",cat:"اشتراكات",desc:"اشتراك نتفليكس",method:"بطاقة",when:"start",def:119},
+ {k:"ai",label:"اشتراك Claude (ذكاء اصطناعي)",unit:"عام",cat:"اشتراكات",desc:"اشتراك Claude",method:"بطاقة",when:"start",def:200,fixed:true},
  {k:"trn",label:"النقل",unit:"عام",cat:"نقل",desc:"مصاريف النقل",method:"نقداً",when:"end",def:500},
  {k:"sal",label:"الرواتب",unit:"عام",cat:"رواتب",desc:"راتب شهري",method:"نقداً",when:"end",def:4500,fixed:true},
- {k:"bnk",label:"رسوم البنك",unit:"عام",cat:"رسوم",desc:"عمولة بنكية",method:"تحويل",when:"end",def:89.75}
+ {k:"bnk",label:"رسوم البنك",unit:"عام",cat:"رسوم بنكية",desc:"عمولة بنكية",method:"تحويل",when:"end",def:89.75}
 ];
 function recurKind(e){
   const c=String(e.cat||""),t=(c+" "+String(e.desc||"")).toLowerCase();
+  if(c==="تجهيزات"||c==="مستلزمات"||c==="تسويق")return null;
   if(c==="رواتب")return "sal";
   if(c==="نقل")return "trn";
   if(/netflix|netflex|نتفليكس/.test(t))return "nfx";
-  if(c==="ذكاء اصطناعي"||/claude|كلاود|chatgpt|openai/.test(t))return "ai";
-  if(c==="رسوم"||/bank|بنك|عمولة/.test(t))return "bnk";
-  if(c==="إنترنت"||/internet|انترنت|إنترنت|wifi/.test(t))return "net";
-  if(c==="هاتف"||/mobile|جوال|هاتف|phone/.test(t))return "tel";
-  if(c==="ماء"||c==="كهرباء"||c==="مرافق"||/amendis|redal|فاتورة|electric|water|كهرباء/.test(t))return (e.unit&&e.unit!=="عام")?"bill":null;
+  if(/claude|كلاود|chatgpt|openai/.test(t))return "ai";
+  if(c==="رسوم"||c==="رسوم بنكية"||/bank|بنك|عمولة/.test(t))return "bnk";
+  if(/internet|انترنت|إنترنت|wifi/.test(t))return "net";
+  if(/mobile|جوال|هاتف|phone/.test(t))return "tel";
+  if(c==="ماء"||c==="كهرباء"||c==="مرافق"||c==="ماء وكهرباء"||/amendis|redal|فاتورة|electric|water|كهرباء/.test(t))return (e.unit&&e.unit!=="عام")?"bill":null;
   return null;
 }
 function _ymLast(ym){const p=ym.split("-");return new Date(+p[0],+p[1],0).getDate();}
@@ -2632,7 +2640,7 @@ function renderRecur(){
   lines.forEach(L=>{
     const r=L.r,fk=r.k+"|"+L.u;
     let startYm=first[fk]||null;
-    if(r.k==="ai"&&(!startYm||startYm>"2026-12"))startYm="2026-12";if(r.k==="nfx"&&(!startYm||startYm>"2026-01"))startYm="2026-01";
+    if(r.k==="ai"&&(!startYm||startYm>"2026-08"))startYm="2026-08";if(r.k==="nfx"&&(!startYm||startYm>"2026-05"))startYm="2026-05";
     if(!startYm&&r.perUnit){const lv=(D.units.find(x=>x.name===L.u)||{}).liveDate;if(lv)startYm=lv.slice(0,7);}
     const vals=[];for(let m=0;m<12;m++){const o=map[r.k+"|"+L.u+"|"+y+"-"+String(m+1).padStart(2,"0")];if(o&&o.sum>0)vals.push(o.sum);}
     const mode=r.fixed?_recurMode(vals):null;
