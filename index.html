@@ -2027,6 +2027,7 @@ function renderPublicSite(){
 window.addEventListener("scroll",()=>{if(pubView!=="list")return;const nav=document.getElementById("pnav");if(nav)nav.classList.toggle("solid",window.scrollY>60);});
 /* ---------- CASH MANAGEMENT ---------- */
 let cashYear="all";
+function cashOnly(){return !(D.cashSettings&&D.cashSettings.cashOnly===false);}
 function cashCompute(){
   const cs=D.cashSettings||{openingDate:"2026-01-01",openingCash:0,openingBank:0,minCash:0};
   const openD=pIso(cs.openingDate)||new Date(2026,0,1,12);
@@ -2042,7 +2043,7 @@ function cashCompute(){
   cashExpenses().forEach(e=>{
     if(!e.paid)return;
     const pd=pIso(e.paidDate||e.date);if(!pd||pd<openD||pd>today)return;
-    const amt=Number(e.amount)||0;const toCash=(METHOD_ACCT[e.method]||"bank")==="cash";
+    const amt=Number(e.amount)||0;const toCash=cashOnly()||(METHOD_ACCT[e.method]||"bank")==="cash";
     events.push({date:e.paidDate||e.date,desc:e.cat+(e.desc?" · "+e.desc:"")+" · "+e.unit,acct:toCash?"cash":"bank",cashDelta:toCash?-amt:0,bankDelta:toCash?0:-amt,kind:"out"});
   });
   (D.cashTransfers||[]).forEach(t=>{
@@ -2071,7 +2072,7 @@ function cashSummary(s,e){
   cashExpenses().forEach(x=>{
     if(!x.paid)return;
     const pd=pIso(x.paidDate||x.date);if(!pd||pd<openD||pd>=e)return;
-    const amt=Number(x.amount)||0;const toCash=(METHOD_ACCT[x.method]||"bank")==="cash";
+    const amt=Number(x.amount)||0;const toCash=cashOnly()||(METHOD_ACCT[x.method]||"bank")==="cash";
     items.push({date:pd,cashDelta:toCash?-amt:0,bankDelta:toCash?0:-amt,kind:"expense"});
   });
   (D.cashTransfers||[]).forEach(t=>{
@@ -2123,12 +2124,12 @@ function cashSummarySheet(s,e,pe,pa){
   const alertBlock=r.shortfall>0?`<div style="background:var(--red-t);border:1.5px solid rgba(178,59,59,.4);border-radius:12px;padding:14px 16px;margin:18px 0;display:flex;align-items:center;gap:12px">
     <span style="font-size:24px">⚠️</span><div><div style="font-weight:800;color:var(--red);font-size:13px">الصندوق دون الحدّ الأدنى (${money(r.minCash)} ${CUR()}) — يُرجى طلب الدعم من الإدارة</div>
     <div style="font-size:11.5px;color:var(--red);margin-top:2px">الرصيد الحالي ${money(r.closeCash)} ${CUR()}، ناقصٌ ${money(r.shortfall)} ${CUR()} عن الحدّ الأدنى — تجنّباً لتعطّل العمل بسبب نقص السيولة.</div></div></div>`:"";
-  return sheetHead("تقرير السيولة","Liquidity Report",`<div class="brow"><span class="blab">الفترة<span class="ar">Period</span></span><span class="bval">${pa}<span class="ar">${pe}</span></span></div><div class="brow"><span class="blab">السيولة الإجمالية<span class="ar">Total liquidity</span></span><span class="bval">${money(r.closeCash+r.closeBank)} ${CUR()}</span></div>`)
+  return sheetHead("تقرير السيولة","Liquidity Report",`<div class="brow"><span class="blab">الفترة<span class="ar">Period</span></span><span class="bval">${pa}<span class="ar">${pe}</span></span></div><div class="brow"><span class="blab">السيولة الإجمالية<span class="ar">Total liquidity</span></span><span class="bval">${money(cashOnly()?r.closeCash:r.closeCash+r.closeBank)} ${CUR()}</span></div>`)
    +`<div style="font-size:11px;color:var(--muted);text-align:center;margin:-6px 0 10px">الغرض: متابعة النقدية المتاحة بالصندوق والبنك، وتنبيه الإدارة عند الحاجة لدعم السيولة.</div>
    <hr class="rule">${alertBlock}
    <div class="sect"><span>الصندوق</span><span class="ar-in">Cash / Till</span></div>
    <div style="background:var(--gray);border-radius:12px;padding:14px 16px">${cashBlock}</div>
-   <div class="sect"><span>البنك</span><span class="ar-in">Bank</span></div>
+   <div class="sect"><span>${cashOnly()?"بنك المالك / الإدارة (للمعلومة — خارج صندوقك)":"البنك"}</span><span class="ar-in">${cashOnly()?"Owner / management bank — info only":"Bank"}</span></div>
    <div style="background:var(--gray);border-radius:12px;padding:14px 16px">${bankBlock}</div>
    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:22px"><div class="kpi"><div class="v">${money(r.closeCash)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد الصندوق<span class="ar">Cash on hand</span></div></div><div class="kpi"><div class="v">${money(r.closeBank)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد البنك<span class="ar">Bank balance</span></div></div><div class="kpi" style="${r.duesTotal>0?'background:var(--red-t)':''}"><div class="v" style="${r.duesTotal>0?'color:var(--red)':''}">${money(r.duesTotal)}<span class="c"> ${CUR()}</span></div><div class="l">مستحقّات غير مسدّدة<span class="ar">Outstanding bills</span></div></div></div>
    ${sheetFoot()}`;
@@ -2143,6 +2144,7 @@ VIEWS.cash=function(){const c=cashCompute();const cs=c.cs;const ys=cashYearsInDa
     <div class="field"><label>بتاريخ</label><input id="csOpenDate" type="date" value="${cs.openingDate}"></div>
     <div class="row2"><div class="field"><label>النقدية بالصندوق (بداية الفترة)</label><input id="csOpenCash" type="number" step="any" value="${cs.openingCash}"></div><div class="field"><label>النقدية بالبنك (بداية الفترة)</label><input id="csOpenBank" type="number" step="any" value="${cs.openingBank}"></div></div>
     <div class="field"><label>الحدّ الأدنى للنقدية بالصندوق (تنبيه إن قلّ عنه)</label><input id="csMinCash" type="number" step="any" value="${cs.minCash}"></div>
+    <label style="display:flex;gap:8px;align-items:flex-start;font-size:12px;margin:6px 0 10px;line-height:1.6"><input type="checkbox" id="csCashOnly" ${cashOnly()?"checked":""} style="margin-top:4px"><span><b>كل المصاريف تُدفع من الصندوق</b><br>طريقة الدفع المسجّلة للأرشفة فقط. مداخيل Airbnb وBooking تدخل بنك المالك/الإدارة ولا تُحسب في صندوقك.</span></label>
     <button class="io-btn" style="width:100%" onclick="saveCashOpening()">💾 حفظ</button>
     <div class="sect2">تحويلات داخلية (صندوق ↔ بنك)</div>
     <div class="field"><label>اتجاه التحويل</label><select id="ctDir"><option value="c2b">من الصندوق إلى الحساب البنكي (إيداع)</option><option value="b2c">من الحساب البنكي إلى الصندوق (سحب)</option></select></div>
@@ -2158,7 +2160,7 @@ VIEWS.cash=function(){const c=cashCompute();const cs=c.cs;const ys=cashYearsInDa
 };
 AFTER.cash=function(){renderCashSheet();};
 function setCashYear(y){cashYear=y;renderCashSheet();}
-function saveCashOpening(){D.cashSettings={openingDate:val("csOpenDate")||todayIso(),openingCash:numV("csOpenCash"),openingBank:numV("csOpenBank"),minCash:numV("csMinCash")};save();toast("✓ حُفظت الإعدادات");renderCashSheet();}
+function saveCashOpening(){D.cashSettings={openingDate:val("csOpenDate")||todayIso(),openingCash:numV("csOpenCash"),openingBank:numV("csOpenBank"),minCash:numV("csMinCash"),cashOnly:!!(document.getElementById("csCashOnly")&&document.getElementById("csCashOnly").checked)};save();toast("✓ حُفظت الإعدادات");renderCashSheet();}
 function addCashTransfer(){
   const amount=numV("ctAmount");if(!(amount>0)){toast("⚠︎ أدخل مبلغاً صحيحاً");return;}
   const dir=val("ctDir");const date=val("ctDate")||todayIso();const note=val("ctNote").trim();
@@ -2185,11 +2187,11 @@ function renderCashSheet(){
     const color=e.kind==="transfer"?"var(--navy)":(amt>=0?"var(--green)":"var(--red)");
     return `<tr><td class="l">${fmtShort(e.date)}</td><td class="l">${esc(e.desc)}</td><td>${typeLbl}</td><td>${acctLbl}</td><td style="color:${color};font-weight:700">${e.kind==="transfer"?"":(amt>=0?"+":"")}${money(amt)}</td><td>${money(e.cashBal)}</td><td>${money(e.bankBal)}</td></tr>`;
   }).join("");
-  document.getElementById("sheet").innerHTML=sheetHead("إدارة الخزينة","Treasury",`<div class="brow"><span class="blab">بتاريخ<span class="ar">As of</span></span><span class="bval">${fmtShort(todayIso())}</span></div><div class="brow"><span class="blab">السيولة الإجمالية<span class="ar">Total liquidity</span></span><span class="bval">${money(c.total)} ${CUR()}</span></div>`)
-   +`<hr class="rule">${alertBlock}<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi" style="${c.shortfall>0?'background:var(--red-t)':''}"><div class="v" style="${c.shortfall>0?'color:var(--red)':''}">${money(c.cash)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد الصندوق<span class="ar">Cash on hand</span></div></div><div class="kpi"><div class="v">${money(c.bank)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد البنك<span class="ar">Bank balance</span></div></div><div class="kpi"><div class="v">${money(c.total)}<span class="c"> ${CUR()}</span></div><div class="l">الإجمالي<span class="ar">Total</span></div></div><div class="kpi" style="${c.duesTotal>0?'background:var(--red-t)':''}"><div class="v" style="${c.duesTotal>0?'color:var(--red)':''}">${money(c.duesTotal)}<span class="c"> ${CUR()}</span></div><div class="l">مستحقّات غير مسدّدة<span class="ar">Outstanding bills</span></div></div></div>
+  document.getElementById("sheet").innerHTML=sheetHead("إدارة الخزينة","Treasury",`<div class="brow"><span class="blab">بتاريخ<span class="ar">As of</span></span><span class="bval">${fmtShort(todayIso())}</span></div><div class="brow"><span class="blab">السيولة الإجمالية<span class="ar">Total liquidity</span></span><span class="bval">${money(cashOnly()?c.cash:c.total)} ${CUR()}</span></div>`)
+   +`<hr class="rule">${alertBlock}<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi" style="${c.shortfall>0?'background:var(--red-t)':''}"><div class="v" style="${c.shortfall>0?'color:var(--red)':''}">${money(c.cash)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد الصندوق<span class="ar">Cash on hand</span></div></div><div class="kpi"><div class="v">${money(c.bank)}<span class="c"> ${CUR()}</span></div><div class="l">${cashOnly()?"وارد بنك المالك/الإدارة (للمعلومة)":"رصيد البنك"}<span class="ar">${cashOnly()?"Owner bank — info only":"Bank balance"}</span></div></div><div class="kpi"><div class="v">${money(cashOnly()?c.events.filter(e=>e.kind==="out").reduce((t,e)=>t-e.cashDelta,0):c.total)}<span class="c"> ${CUR()}</span></div><div class="l">${cashOnly()?"مصاريف أُدّيت من الصندوق":"الإجمالي"}<span class="ar">${cashOnly()?"Paid from cash":"Total"}</span></div></div><div class="kpi" style="${c.duesTotal>0?'background:var(--red-t)':''}"><div class="v" style="${c.duesTotal>0?'color:var(--red)':''}">${money(c.duesTotal)}<span class="c"> ${CUR()}</span></div><div class="l">مستحقّات غير مسدّدة<span class="ar">Outstanding bills</span></div></div></div>
    ${c.dues.length?`<div class="sect"><span>مستحقّات غير مسدّدة (${c.dues.length})</span><span class="ar-in">Outstanding bills</span></div><div class="tbl"><table><thead><tr><th class="l">التاريخ<span class="ar">Date</span></th><th class="l">الشقة<span class="ar">Unit</span></th><th class="l">الفئة<span class="ar">Category</span></th><th class="l">البيان<span class="ar">Note</span></th><th>المبلغ<span class="ar">Amount</span></th><th class="noprint"></th></tr></thead><tbody>${duesRows}</tbody></table></div>`:""}
    <div class="sect"><span>سجلّ الحركات</span><span class="ar-in">Transactions</span></div>
-   <div class="tbl"><table><thead><tr><th class="l">التاريخ<span class="ar">Date</span></th><th class="l">البيان<span class="ar">Description</span></th><th>نوع الحركة<span class="ar">Type</span></th><th>الحساب<span class="ar">Account</span></th><th>المبلغ<span class="ar">Amount</span></th><th>رصيد الصندوق<span class="ar">Cash</span></th><th>رصيد البنك<span class="ar">Bank</span></th></tr></thead><tbody>${evRows||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">لا حركات في هذا النطاق</td></tr>'}</tbody></table></div>${sheetFoot()}`;
+   <div class="tbl"><table><thead><tr><th class="l">التاريخ<span class="ar">Date</span></th><th class="l">البيان<span class="ar">Description</span></th><th>نوع الحركة<span class="ar">Type</span></th><th>الحساب<span class="ar">Account</span></th><th>المبلغ<span class="ar">Amount</span></th><th>رصيد الصندوق<span class="ar">Cash</span></th><th>${cashOnly()?"وارد بنك المالك":"رصيد البنك"}<span class="ar">${cashOnly()?"Owner bank":"Bank"}</span></th></tr></thead><tbody>${evRows||'<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:16px">لا حركات في هذا النطاق</td></tr>'}</tbody></table></div>${sheetFoot()}`;
   fit();
 }
 /* ---------- login / lock ---------- */
