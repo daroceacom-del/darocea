@@ -515,6 +515,7 @@ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Pr
     <div class="sb-foot" id="sbFoot">
       <button onclick="saveToFile()">💾 حفظ</button>
       <button onclick="linkFile()">🔗 ربط ملف</button>
+      <button onclick="pullFromFile(true)">🔄 تحديث من الملف</button>
       <button onclick="document.getElementById('restoreFile').click()">⬆︎ استعادة</button>
       <button onclick="resetData()">↺ مثال</button>
       <button onclick="setPassword()">🔒 قفل الدخول</button>
@@ -1341,15 +1342,66 @@ const _IDB="darocea_fs";
 function _idb(){return new Promise((res,rej)=>{const r=indexedDB.open(_IDB,1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
 async function idbSet(k,v){try{const db=await _idb();await new Promise((res,rej)=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}catch(e){}}
 async function idbGet(k){try{const db=await _idb();return await new Promise((res)=>{const tx=db.transaction("kv","readonly");const g=tx.objectStore("kv").get(k);g.onsuccess=()=>res(g.result||null);g.onerror=()=>res(null);});}catch(e){return null;}}
-async function linkFile(){
-  if(!window.showSaveFilePicker){backup();toast("المتصفح لا يدعم الربط المباشر — نزّلنا نسخة. استعمل Edge/Chrome على الحاسوب.");return;}
-  try{fileHandle=await window.showSaveFilePicker({suggestedName:"DarOcea_Data.json",types:[{description:"JSON",accept:{"application/json":[".json"]}}]});await idbSet("handle",fileHandle);await writeFile(true);fileStatus();toast("✓ رُبط ملف البيانات — سيتحدّث عند كل حفظ");}catch(e){}
+let _fileSeen=0,_pulling=false;
+async function _fileOk(write){if(!fileHandle)return false;try{if(fileHandle.queryPermission){const m={mode:"readwrite"};let p=await fileHandle.queryPermission(m);if(p!=="granted"){if(!write)return false;p=await fileHandle.requestPermission(m);if(p!=="granted")return false;}}return true;}catch(e){return false;}}
+function _paidMerge(fileD,localD){
+  /* never lose a "paid" mark: carry paid flags from this device into the file's data */
+  if(!localD||!localD.expenses)return 0;let n=0;
+  const key=e=>[e.id,e.date,e.amount,e.desc].join("|");const lm=new Map();localD.expenses.forEach(e=>{if(e.paid)lm.set(key(e),e);});
+  (fileD.expenses||[]).forEach(e=>{if(!e.paid){const l=lm.get(key(e));if(l){e.paid=true;e.paidDate=l.paidDate||e.paidDate||"";if(l.method)e.method=l.method;n++;}}});
+  return n;
 }
-async function writeFile(force){if(!fileHandle)return false;try{if(fileHandle.queryPermission){let p=await fileHandle.queryPermission({mode:"readwrite"});if(p!=="granted"){if(!force)return false;p=await fileHandle.requestPermission({mode:"readwrite"});if(p!=="granted")return false;}}const w=await fileHandle.createWritable();await w.write(JSON.stringify(D));await w.close();return true;}catch(e){return false;}}
+async function linkFile(){
+  if(!window.showOpenFilePicker){backup();toast("المتصفح لا يدعم الربط المباشر — نزّلنا نسخة. استعمل Edge/Chrome على الحاسوب.");return;}
+  try{
+    const hs=await window.showOpenFilePicker({types:[{description:"JSON",accept:{"application/json":[".json"]}}],multiple:false});
+    const h=hs[0];if(!h)return;
+    const p=await h.requestPermission({mode:"readwrite"});if(p!=="granted"){toast("⚠︎ لم يُسمح بالكتابة في الملف");return;}
+    fileHandle=h;await idbSet("handle",h);
+    const f=await h.getFile();const txt=await f.text();let o=null;try{o=JSON.parse(txt);if(o&&!o.units&&o.data&&o.data.units)o=o.data;}catch(e){}
+    if(o&&o.units&&o.bookings){
+      const added=_paidMerge(o,D);
+      D=o;migrate();try{localStorage.setItem(LSKEY,JSON.stringify(D));}catch(e){}
+      await writeFile(true);
+      fileStatus();setView(CURRENT);
+      toast("✓ رُبط الملف وحُمّلت بياناته: "+D.bookings.length+" حجزاً"+(added?(" · محفوظ "+added+" سداداً من هذا الجهاز"):""));
+    }else{
+      await writeFile(true);fileStatus();toast("✓ رُبط الملف وكُتبت بيانات هذا الجهاز فيه");
+    }
+  }catch(e){}
+}
+async function writeFile(force){
+  if(!fileHandle)return false;
+  try{
+    if(!(await _fileOk(force)))return false;
+    /* if the file was changed from outside (e.g. by Claude), load it first instead of overwriting it */
+    const f0=await fileHandle.getFile();
+    if(_fileSeen&&f0.lastModified>_fileSeen+1500){await pullFromFile(true);return false;}
+    const w=await fileHandle.createWritable();await w.write(JSON.stringify(D));await w.close();
+    const f1=await fileHandle.getFile();_fileSeen=f1.lastModified;return true;
+  }catch(e){return false;}
+}
+async function pullFromFile(manual){
+  if(!fileHandle||_pulling||READONLY)return;_pulling=true;
+  try{
+    if(!(await _fileOk(!!manual)))return;
+    const f=await fileHandle.getFile();
+    if(!manual&&_fileSeen&&f.lastModified<=_fileSeen+1500)return;
+    const txt=await f.text();let o=JSON.parse(txt);if(o&&!o.units&&o.data&&o.data.units)o=o.data;
+    if(!(o&&o.units&&o.bookings)){if(manual)toast("⚠︎ ملف غير صالح");return;}
+    const same=JSON.stringify(o)===JSON.stringify(D);
+    _fileSeen=f.lastModified;
+    if(same){if(manual)toast("✓ لا جديد في الملف");return;}
+    D=o;migrate();try{localStorage.setItem(LSKEY,JSON.stringify(D));}catch(e){}
+    setView(CURRENT);try{autoExpTick();}catch(e){}
+    toast("🔄 تم تحديث البرنامج من الملف: "+D.bookings.length+" حجزاً · "+D.expenses.length+" مصروفاً");
+  }catch(e){if(manual)toast("⚠︎ تعذّر قراءة الملف");}
+  finally{_pulling=false;}
+}
 function writeFileMaybe(){if(fileHandle)writeFile(false);}
 async function saveToFile(){save();if(fileHandle){const ok=await writeFile(true);toast(ok?"💾 حُفظ في الملف":"تعذّر الكتابة — أعد الربط");}else{toast("💾 حُفظ محلياً — اربط ملفاً للحفظ الدائم");}}
 function fileStatus(){const el=document.getElementById("fileStatus");if(el)el.textContent=fileHandle?("● مرتبط: "+(fileHandle.name||"ملف")):"غير مرتبط بملف";}
-async function loadFileHandle(){const h=await idbGet("handle");if(h){fileHandle=h;fileStatus();}}
+async function loadFileHandle(){const h=await idbGet("handle");if(h){fileHandle=h;fileStatus();try{const f=await h.getFile();_fileSeen=f.lastModified;}catch(e){}setTimeout(()=>pullFromFile(false),600);}}
 
 function calStepY(d){const p=val("calMonth").split("-").map(Number);document.getElementById("calMonth").value=(p[0]+d)+"-"+pad2(p[1]);renderCal();}
 function repStepY(d){const p=val("repMonth").split("-").map(Number);document.getElementById("repMonth").value=(p[0]+d)+"-"+pad2(p[1]);renderRep();}
@@ -2272,7 +2324,7 @@ function setAutoExp(k,v){
   save();toast("✓ حُفظ");
   if(k==="enabled"||k==="from"||k==="monOn"||k==="yrOn"||k.indexOf("mon:")===0&&/:(from|amt|day)$/.test(k))autoExpTick();
 }
-document.addEventListener("visibilitychange",function(){if(!document.hidden)autoExpTick();});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){pullFromFile(false);autoExpTick();}});window.addEventListener("focus",function(){pullFromFile(false);});
 load();loadFileHandle();applyBiz();bootApp();autoExpTick();
 
 
