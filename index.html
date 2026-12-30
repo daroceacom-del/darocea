@@ -907,6 +907,7 @@ function onChanSel(){const nc=val("fChannel")==="__new__";document.getElementByI
 const val=id=>document.getElementById(id).value, setV=(id,v)=>document.getElementById(id).value=v, numV=id=>Number(document.getElementById(id).value)||0;
 function applyDisc(){const t=val("fDiscType");const inp=document.getElementById("fDiscPct");if(t==="custom"){inp.readOnly=false;}else{inp.value=DISC[t];inp.readOnly=true;}}
 function updCalc(){const c=calc({rate:numV("fRate"),ci:val("fIn"),co:val("fOut"),discPct:numV("fDiscPct"),feePct:numV("fFee"),vatPct:numV("fVat")});
+  {const h=document.getElementById("bkCosts"),a=ensureAutoExp();if(h)h.textContent=a.enabled&&val("fIn")&&val("fOut")?"يُسجَّل وحده: تصريح السلطات يوم "+dAr(val("fIn"))+"، والتنظيف والغسيل يوم "+dAr(val("fOut"))+".":"";}
   showNights();checkBkConflict();document.getElementById("calc").innerHTML=`<div class="cr"><span>عدد الليالي</span><span>${c.n}</span></div><div class="cr"><span>الإجمالي</span><span>${money(c.gross)} ${CUR()}</span></div><div class="cr mut"><span>الخصم (${numV("fDiscPct")}%)</span><span>− ${money(c.discAmt)}</span></div><div class="cr"><span>بعد الخصم</span><span>${money(c.sub)}</span></div><div class="cr mut"><span>رسوم (${numV("fFee")}%)</span><span>− ${money(c.fee)}</span></div><div class="cr mut"><span>VAT (${numV("fVat")}%)</span><span>− ${money(c.vat)}</span></div><div class="cr tot"><span>الصافي · Net Payout</span><b>${money(c.net)} ${CUR()}</b></div>`;}
 function newBooking(){editingId=null;const _bc=document.getElementById("bkConflict");if(_bc)_bc.style.display="none";document.getElementById("bkFormTitle").textContent="حجز جديد";document.getElementById("saveBtn").textContent="سجّل الحجز";document.getElementById("cancelBtn").style.display="none";
   const s=Math.max(0,...D.bookings.map(b=>b.serial||0))+1;setV("fRef","DO-"+new Date().getFullYear()+"-"+pad3(s));setV("fGuest","");setV("fGuestId","");setV("fPassport","");setV("fPhone","");setV("fGuestCount","");setV("fNat","");setV("fCancelReason","");document.getElementById("fCancelType").value="cancelled";
@@ -929,12 +930,12 @@ function saveBooking(){const guest=val("fGuest").trim()||val("fGuestId").trim(),
   const feePct=numV("fFee"),vatPct=numV("fVat");if(!CH[channel])CH[channel]={fee:feePct,vat:vatPct,acct:"bank"};
   if(val("fStatus")!=="cancelled"){const conf=bkOverlap(unit,ci,co,editingId);if(conf){toast("⚠︎ التاريخ غير متاح — تعارض مع حجز "+esc(conf.guest));checkBkConflict();return;}}
   const rec={ref:val("fRef").trim(),guest,unit,channel,ci,co,rate:numV("fRate"),discType:val("fDiscType"),discPct:numV("fDiscPct"),feePct,vatPct,status:val("fStatus"),cancelType:val("fStatus")==="cancelled"?val("fCancelType"):"",cancelReason:val("fStatus")==="cancelled"?val("fCancelReason").trim():"",guestId:val("fGuestId").trim(),passport:val("fPassport").trim(),phone:val("fPhone").trim(),guestCount:numV("fGuestCount")||"",nationality:val("fNat").trim()};
-  if(editingId!=null){const _b=D.bookings.find(x=>x.id===editingId);Object.assign(_b,rec);const _m=alignAuto(_b);toast(_m?"✓ تم التعديل، ونُقلت مصاريف المغادرة إلى تاريخها الجديد":"✓ تم التعديل");}
-  else{rec.id=seq++;rec.serial=Math.max(0,...D.bookings.map(b=>b.serial||0))+1;rec.gno="G-"+pad4(D.gseq++);D.bookings.push(rec);toast("✓ سُجّل الحجز");}
+  if(editingId!=null){const _b=D.bookings.find(x=>x.id===editingId);Object.assign(_b,rec);const _m=runAutoExpenses();toast(_m?"✓ تم التعديل، وتحدّثت مصاريف الحجز معه":"✓ تم التعديل");}
+  else{rec.id=seq++;rec.serial=Math.max(0,...D.bookings.map(b=>b.serial||0))+1;rec.gno="G-"+pad4(D.gseq++);D.bookings.push(rec);runAutoExpenses();toast("✓ سُجّل الحجز");}
   save();newBooking();refreshBk();closeDrawer();}
 function editBk(id){const b=D.bookings.find(x=>x.id===id);if(!b)return;editingId=id;document.getElementById("bkFormTitle").textContent="تعديل حجز "+b.guest;document.getElementById("saveBtn").textContent="حفظ التعديل";document.getElementById("cancelBtn").style.display="block";
   setV("fRef",b.ref);setV("fGuest",b.guest);setV("fGuestId",b.guestId||"");setV("fPassport",b.passport||"");setV("fPhone",b.phone||"");setV("fGuestCount",b.guestCount||"");setV("fNat",b.nationality||"");if(!D.units.find(u=>u.name===b.unit)){}fillUnitsSel(b.unit);if(!CH[b.channel])CH[b.channel]={fee:b.feePct,vat:b.vatPct,acct:b.channel==="Direct"?"cash":"bank"};fillChanSel(b.channel);document.getElementById("fUnitNewWrap").style.display="none";document.getElementById("fChanNewWrap").style.display="none";setV("fIn",b.ci);setV("fOut",b.co);setV("fRate",b.rate);document.getElementById("fStatus").value=b.status;document.getElementById("fCancelType").value=b.cancelType||"cancelled";setV("fCancelReason",b.cancelReason||"");toggleCancelFields();document.getElementById("fDiscType").value=b.discType;applyDisc();setV("fDiscPct",b.discPct);setV("fFee",b.feePct);setV("fVat",b.vatPct);updCalc();document.getElementById("dGuest").open=!!(b.phone||b.passport||b.nationality||(b.guest&&b.guest!==b.guestId));document.getElementById("dMore").open=!!((+b.discPct)||b.status!=="auto");openDrawer();}
-function delBk(id){withUndo("حُذف الحجز",()=>{D.bookings=D.bookings.filter(b=>b.id!==id);});if(editingId===id)newBooking();refreshBk();}
+function delBk(id){withUndo("حُذف الحجز ومصاريفه التلقائية",()=>{D.bookings=D.bookings.filter(b=>b.id!==id);followBookings();});if(editingId===id)newBooking();refreshBk();}
 async function deleteAllBookings(){
   const n=D.bookings.length;
   if(n===0){toast("لا توجد حجوزات لحذفها");return;}
@@ -1236,7 +1237,7 @@ function updMeterHint(){
   } else { box.style.display="none"; }
 }
 function newExp(){editingExp=null;document.getElementById("expTitle").textContent="مصروف جديد";document.getElementById("expSave").textContent="سجّل المصروف";document.getElementById("expCancel").style.display="none";document.getElementById("expMore").style.display="";setV("eDate",todayIso());document.getElementById("eUnit").value="عام";fillCats(ECAT[0]);document.getElementById("eCatWrap").style.display="none";setV("eCatCustom","");setV("eAmount","");setV("eDesc","");setV("eSpread","");setV("eSpreadFrom","");document.getElementById("eMethod").value=EMETHOD[0];document.getElementById("ePaid").value="1";setV("ePaidDate",todayIso());togglePaidDate();updEAcct();updMeterHint();catChips();}
-function saveExp(){const amount=numV("eAmount");if(!(amount>0)){toast("⚠︎ أدخل مبلغاً صحيحاً");return;}let cat=val("eCat");if(cat==="__custom__"){cat=val("eCatCustom").trim();if(!cat){toast("⚠︎ اكتب اسم الفئة الجديدة");return;}}const paid=val("ePaid")==="1";const rec={date:val("eDate")||todayIso(),unit:val("eUnit"),cat,desc:val("eDesc").trim(),amount,method:val("eMethod"),paid,paidDate:paid?(val("ePaidDate")||todayIso()):"",needsAmount:false};const spN=parseInt(val("eSpread"));rec.spread=spN>=2?{months:spN,from:val("eSpreadFrom")||(rec.date||todayIso()).slice(0,7)}:null;if(editingExp!=null){Object.assign(D.expenses.find(x=>x.id===editingExp),rec);toast("✓ تم التعديل");}else{rec.id=seq++;rec.serial=Math.max(0,...D.expenses.map(e=>e.serial||0))+1;D.expenses.push(rec);toast("✓ سُجّل المصروف");}save();newExp();renderExpSheet();if(!_keep)closeDrawer();}
+function saveExp(){const amount=numV("eAmount");if(!(amount>0)){toast("⚠︎ أدخل مبلغاً صحيحاً");return;}let cat=val("eCat");if(cat==="__custom__"){cat=val("eCatCustom").trim();if(!cat){toast("⚠︎ اكتب اسم الفئة الجديدة");return;}}const paid=val("ePaid")==="1";const rec={date:val("eDate")||todayIso(),unit:val("eUnit"),cat,desc:val("eDesc").trim(),amount,method:val("eMethod"),paid,paidDate:paid?(val("ePaidDate")||todayIso()):"",needsAmount:false};const spN=parseInt(val("eSpread"));rec.spread=spN>=2?{months:spN,from:val("eSpreadFrom")||(rec.date||todayIso()).slice(0,7)}:null;if(editingExp!=null){const _e=D.expenses.find(x=>x.id===editingExp);if(_e.auto&&_e.bookingId&&(_e.date!==rec.date||_e.amount!==rec.amount||_e.unit!==rec.unit||_e.cat!==rec.cat))_e.pin=true;Object.assign(_e,rec);toast("✓ تم التعديل");}else{rec.id=seq++;rec.serial=Math.max(0,...D.expenses.map(e=>e.serial||0))+1;D.expenses.push(rec);toast("✓ سُجّل المصروف");}save();newExp();renderExpSheet();if(!_keep)closeDrawer();}
 function editExp(id){const e=D.expenses.find(x=>x.id===id);if(!e)return;editingExp=id;document.getElementById("expTitle").textContent="تعديل مصروف: "+e.cat;document.getElementById("expSave").textContent="حفظ التعديل";document.getElementById("expCancel").style.display="block";document.getElementById("expMore").style.display="none";setV("eDate",e.date);document.getElementById("eUnit").value=e.unit;fillCats(e.cat);document.getElementById("eCatWrap").style.display="none";setV("eAmount",e.amount);setV("eDesc",e.desc||"");setV("eSpread",e.spread?e.spread.months:"");setV("eSpreadFrom",e.spread?e.spread.from:"");document.getElementById("eMethod").value=e.method;document.getElementById("ePaid").value=e.paid?"1":"0";setV("ePaidDate",e.paidDate||e.date);togglePaidDate();updEAcct();updMeterHint();document.getElementById("dExp").open=!!e.spread;catChips();openDrawer();}
 function delExp(id){withUndo("حُذف المصروف",()=>{D.expenses=D.expenses.filter(e=>e.id!==id);});if(editingExp===id)newExp();renderExpSheet();}
 async function deleteAllExpenses(){
@@ -1479,7 +1480,7 @@ async function adoptData(o,demo){
     /* records that exist only on this device: ask before leaving them out */
     const kb=b=>[b.unit,b.ci,b.co].join("|"),ke=e=>[e.date,e.unit,e.cat,Number(e.amount)].join("|");
     const FB=new Set(o.bookings.map(kb)),FE=new Set((o.expenses||[]).map(ke));
-    const xb=D.bookings.filter(b=>!FB.has(kb(b))),xe=D.expenses.filter(e=>!e.auto&&!FE.has(ke(e)));
+    const clash=b=>o.bookings.some(x=>x.unit===b.unit&&(b.ci<x.co&&x.ci<b.co||(b.guestId&&x.guestId===b.guestId)));const xb=D.bookings.filter(b=>!FB.has(kb(b))&&!clash(b)),xe=D.expenses.filter(e=>!e.auto&&!FE.has(ke(e)));
     if(!demo&&(xb.length||xe.length)&&await uiConfirm("في هذا الجهاز "+xb.length+" حجزاً و"+xe.length+" مصروفاً غير موجودة في الملف.\n\nموافق: إضافتها إلى الملف.\nإلغاء: الاكتفاء بما في الملف.")){
       let id=0;[D,o].forEach(s=>_LISTS.forEach(k=>(s[k]||[]).forEach(r=>{if(+r.id>id)id=+r.id;})));
       xb.forEach(b=>o.bookings.push(Object.assign({},b,{id:++id})));xe.forEach(e=>o.expenses.push(Object.assign({},e,{id:++id})));
@@ -1921,9 +1922,9 @@ VIEWS.settings=function(){const b=D.biz||{};
     </div>
     <div class="sect2">قنوات الحجز ورسومها</div>
     ${chRows||'<p class="hint">لا قنوات.</p>'}
-    <div class="sect2">المصاريف التلقائية بعد المغادرة</div>
+    <div class="sect2">المصاريف التلقائية لكل حجز</div>
     ${(function(){const a=ensureAutoExp();return `<div style="background:var(--gray);border:1px solid var(--line);border-radius:12px;padding:16px">
-      <p style="font-size:12.5px;line-height:1.9;margin-bottom:12px">عند حلول تاريخ مغادرة أي حجز تُسجَّل المصاريف أدناه تلقائياً لنفس الشقة بتاريخ المغادرة، ولا يتكرّر تسجيلهما. لا تُحتسب الحجوزات الملغاة.</p>
+      <p style="font-size:12.5px;line-height:1.9;margin-bottom:12px">تصريح السلطات يُسجَّل يوم الدخول حسب عدد الضيوف، والتنظيف والغسيل يوم المغادرة. وإذا عدّلتِ الحجز أو ألغيتِه أو حذفتِه، تتحدّث مصاريفه معه.</p>
       <label style="display:flex;align-items:center;gap:10px;margin-bottom:12px;font-weight:700"><input type="checkbox" ${a.enabled?"checked":""} onchange="setAutoExp('enabled',this.checked)" style="width:22px;height:22px"> تفعيل التسجيل التلقائي</label>
       <div class="row2"><div class="field"><label>${esc(a.items[0].cat)} (لكل مغادرة)</label><input type="number" min="0" step="any" value="${a.items[0].amount}" onchange="setAutoExp('amt0',this.value)"></div><div class="field"><label>${esc(a.items[1].cat)} الملاءات والفوط (لكل مغادرة)</label><input type="number" min="0" step="any" value="${a.items[1].amount}" onchange="setAutoExp('amt1',this.value)"></div></div>
       <div class="field"><label>${esc(a.items[2].cat)} (لكل فرد في الحجز)</label><input type="number" min="0" step="any" value="${a.items[2].amount}" onchange="setAutoExp('amt2',this.value)"></div>
@@ -2360,17 +2361,19 @@ function runAutoExpenses(){
   const a=ensureAutoExp();
   const t=todayIso();let n=0;
   const pad=x=>String(x).padStart(2,"0");
+  n+=followBookings();
   if(a.enabled)D.bookings.forEach(b=>{
-    if(b.autoExpDone||!b.co||!b.unit)return;
-    if(statusOf(b)==="cancelled")return;
-    if(b.co<a.from||b.co>t)return;
-    a.items.forEach(it=>{
-      if(!(it.amount>0))return;
-      const g=it.perGuest?Math.max(1,parseInt(b.guestCount)||1):1;
-      D.expenses.push(_newExp({date:b.co,unit:b.unit,cat:it.cat,desc:it.desc+(it.perGuest?" ("+g+" × "+it.amount+")":"")+" — "+(b.guestId||b.guest||""),amount:+it.amount*g,method:a.method||"نقداً",paid:true,paidDate:b.co,bookingId:b.id}));
-      n++;
+    if(!b.ci||!b.co||!b.unit||statusOf(b)==="cancelled")return;
+    const mine=autoOf(b),who=b.guestId||b.guest||"";
+    [["autoInDone",b.ci,it=>it.cat===AUTH_CAT],["autoExpDone",b.co,it=>it.cat!==AUTH_CAT]].forEach(([flag,day,ok])=>{
+      if(b[flag]||day<a.from||day>t)return;
+      a.items.filter(ok).forEach(it=>{
+        if(!(it.amount>0)||mine.some(e=>e.cat===it.cat))return;
+        const g=it.perGuest?Math.max(1,parseInt(b.guestCount)||1):1;
+        D.expenses.push(_newExp({date:day,unit:b.unit,cat:it.cat,desc:it.desc+(it.perGuest?" ("+g+" × "+it.amount+")":"")+" — "+who,amount:+it.amount*g,method:a.method||"نقداً",paid:true,paidDate:day,bookingId:b.id}));n++;
+      });
+      b[flag]=true;
     });
-    b.autoExpDone=true;
   });
   const ty=+t.slice(0,4),tm=+t.slice(5,7)-1;
   if(a.monthlyOn&&a.monthly){
@@ -2404,7 +2407,7 @@ function runAutoExpenses(){
         const key=y+"|"+yr.key+"|"+u.name;if(a.done[key])return;a.done[key]=true;
         const amt=+yr.amounts[u.name];if(!(amt>0))return;
         if(D.expenses.some(e=>e.unit===u.name&&(e.cat===yr.cat||e.cat==="تسيير (Syndic)")&&String(e.date).slice(0,4)===String(y)))return;
-        D.expenses.push(_newExp({date:date,unit:u.name,cat:yr.cat,desc:yr.desc+" "+y,amount:amt,method:yr.method||"تحويل",paid:true,paidDate:date,spread:{from:y+"-01",months:+yr.spread||12}}));
+        D.expenses.push(_newExp({date:date,unit:u.name,cat:yr.cat,desc:yr.desc+" "+y,amount:amt,method:yr.method||"تحويل",paid:false,paidDate:"",spread:{from:y+"-01",months:+yr.spread||12}}));
         n++;
       });
     }
@@ -2792,6 +2795,7 @@ DRAWERS.bookings=()=>drawerHtml("bkFormTitle","حجز جديد",`
   <div id="bkConflict" style="display:none;margin-bottom:11px"></div>
   <div class="field"><label for="fRate">سعر الليلة</label><input id="fRate" type="number" inputmode="decimal" step="any" min="0"><div id="rHint"></div></div><div class="field"><label for="fGuestCount">عدد الضيوف</label><div class="chips tap" id="gChips" style="margin-bottom:6px"></div><input id="fGuestCount" type="number" inputmode="numeric" min="1" step="1" oninput="guestChips()" placeholder="أو اكتبي العدد"></div>
   <div class="calc" id="calc"></div>
+  <p class="hint" id="bkCosts"></p>
   <details id="dGuest"><summary>بيانات الضيف</summary><div>
     <div class="field"><label for="fGuest">اسم الضيف (يُملأ برقمه إن تُرك فارغاً)</label><input id="fGuest"></div>
     <div class="row2"><div class="field"><label for="fGuestId">رقم الضيف</label><input id="fGuestId"></div><div class="field"><label for="fNat">الجنسية</label><input id="fNat" list="natListBk" oninput="onNatInputBk()" onchange="onNatInputBk()" autocomplete="off"><datalist id="natListBk">${NATS.map(n=>`<option value="${n.ar}">${n.flag} ${n.en} (${n.code})</option>`).join("")}</datalist></div></div>
@@ -2932,14 +2936,22 @@ document.addEventListener("keydown",e=>{
 });
 /* ---------- automatic checkout costs follow the booking ---------- */
 function autoOf(b){return D.expenses.filter(e=>e.auto&&e.bookingId===b.id);}
-function autoStale(b){const a=autoOf(b);return a.length>0&&(statusOf(b)==="cancelled"||b.co>todayIso()||a.some(e=>e.date!==b.co||e.unit!==b.unit));}
-function alignAuto(b){const a=autoOf(b);if(!a.length)return 0;const off=statusOf(b)==="cancelled";
-  if(off||b.co>todayIso()){D.expenses=D.expenses.filter(e=>!(e.auto&&e.bookingId===b.id));b.autoExpDone=false;return a.length;}
-  let n=0;const g=Math.max(1,parseInt(b.guestCount)||1);
-  a.forEach(e=>{if(e.date!==b.co){if(e.paidDate===e.date)e.paidDate=b.co;e.date=b.co;n++;}if(e.unit!==b.unit){e.unit=b.unit;n++;}
-    const m=/\((\d+) × ([\d.]+)\)/.exec(e.desc||"");if(m&&+m[1]!==g&&Number(e.amount)===m[1]*m[2]){e.amount=g*m[2];e.desc=e.desc.replace(m[0],"("+g+" × "+m[2]+")");n++;}});
-  return n;}
 
+const AUTH_CAT="تصريح السلطات";
+/* declaration on the check-in day; cleaning and laundry on the check-out day */
+function costDay(b,e){return e.cat===AUTH_CAT?b.ci:b.co;}
+function alignAuto(b){const a=autoOf(b);if(!a.length)return 0;const t=todayIso(),off=statusOf(b)==="cancelled",g=Math.max(1,parseInt(b.guestCount)||1),drop=new Set(),seen=new Set();let n=0;
+  a.forEach(e=>{const isIn=e.cat===AUTH_CAT,day=costDay(b,e);
+    if(off||day>t){drop.add(e.id);if(isIn)b.autoInDone=false;else b.autoExpDone=false;return;}
+    if(seen.has(e.cat)){drop.add(e.id);return;}seen.add(e.cat);
+    if(e.pin)return;
+    if(e.date!==day||(e.paid&&e.paidDate!==day)){e.date=day;if(e.paid)e.paidDate=day;n++;}
+    if(e.unit!==b.unit){e.unit=b.unit;n++;}
+    const m=/\((\d+) × ([\d.]+)\)/.exec(e.desc||"");if(m&&+m[1]!==g&&Number(e.amount)===m[1]*m[2]){e.amount=g*m[2];e.desc=e.desc.replace(m[0],"("+g+" × "+m[2]+")");n++;}
+    const who=b.guestId||b.guest||"",k=(e.desc||"").lastIndexOf(" — ");if(who&&k>0&&e.desc.slice(k+3)!==who){e.desc=e.desc.slice(0,k+3)+who;n++;}});
+  if(drop.size){D.expenses=D.expenses.filter(e=>!drop.has(e.id));n+=drop.size;}
+  return n;}
+function followBookings(){let n=0;const ids=new Set(D.bookings.map(b=>b.id)),k=D.expenses.length;D.expenses=D.expenses.filter(e=>!(e.auto&&e.bookingId&&!ids.has(e.bookingId)));n+=k-D.expenses.length;D.bookings.forEach(b=>{n+=alignAuto(b);});return n;}
 /* ---------- cash count ---------- */
 function countDiff(){const el=document.getElementById("ccDiff");if(!el)return;const v=val("ccAmt"),c=cashCompute().cash,d=(+v||0)-c;
   el.innerHTML=`<div class="cr"><span>الرصيد في البرنامج</span><span>${money(c)} ${CUR()}</span></div>`+(v===""?"":`<div class="cr tot"><span>${Math.abs(d)<1?"مطابق تماماً":d>0?"في يدك أكثر بـ":"في يدك أقل بـ"}</span><b>${Math.abs(d)<1?"✓":money(Math.abs(d))+" "+CUR()}</b></div>`);}
@@ -2997,7 +3009,7 @@ function dataChecks(){const out=[],t=todayIso(),live=D.bookings.filter(b=>status
   const bi=b=>[name(b)+"، "+dAr(b.ci)+" إلى "+dAr(b.co),`openBooking(${b.id})`],ei=e=>[esc(e.cat)+"، "+L(esc(e.unit))+"، "+dAr(e.date)+"، "+L(money(e.amount)+" "+CUR())+(e.desc?"، "+L(esc(e.desc.slice(0,40))):""),`openExpense('${e.id}')`];
   const ov=[];D.units.forEach(u=>{const l=live.filter(b=>b.unit===u.name).sort((a,b)=>a.ci<b.ci?-1:1);for(let i=1;i<l.length;i++)if(l[i].ci<l[i-1].co)ov.push([name(l[i-1])+" يتداخل مع "+L(esc(l[i].guest))+" يوم "+dAr(l[i].ci),`openBooking(${l[i].id})`]);});
   add(1,"حجوزات متداخلة في الشقة نفسها","ليلة واحدة محسوبة لضيفين.",ov);
-  add(1,"مصاريف مغادرة على تاريخ قديم","تغيّر موعد المغادرة وبقي التنظيف والغسيل على الموعد السابق.",live.filter(autoStale).map(bi),["تصحيح التواريخ","fixAuto()"]);
+  const gs={};live.forEach(b=>{const g=(b.guestId||b.guest||"").trim();if(/^G\d+-\d+$/.test(g))(gs[g]=gs[g]||[]).push(b);});add(1,"رقم ضيف مستعمل في حجزين","قد يكون الحجز مكرراً.",[].concat.apply([],Object.keys(gs).filter(g=>gs[g].length>1).map(g=>gs[g])).map(bi));
   add(1,"حجوزات بلا سعر","لا تظهر في الدخل.",live.filter(b=>!(b.rate>0)).map(bi));
   add(1,"مصاريف بلا مبلغ","تنتظر إدخال المبلغ.",D.expenses.filter(e=>!(e.amount>0)).map(ei));
   const c=cashCompute(),neg=[];let on=null;const de={};c.events.forEach(e=>de[e.date]=e.cashBal);Object.keys(de).sort().forEach(d=>{if(de[d]<0){if(!on){on=[d,d,de[d]];neg.push(on);}on[1]=d;on[2]=Math.min(on[2],de[d]);}else on=null;});
@@ -3010,8 +3022,6 @@ function dataChecks(){const out=[],t=todayIso(),live=D.bookings.filter(b=>status
   return out;}
 VIEWS.check=function(){const l=dataChecks();return `<div class="pg"><div class="pg-h"><div><h2>فحص البيانات</h2><p>${l.length?"اضغطي على أي سطر لفتحه وتصحيحه":"راجع البرنامج الحجوزات والمصاريف والكاش"}</p></div></div>
   ${l.length?l.map((x,i)=>`<div class="ck"><div class="ckh"><span class="dot" style="background:${x.lvl===1?"var(--red)":"#D98A00"}"></span><div><b>${x.title} (${x.items.length})</b><small>${x.why}</small></div>${x.fix?`<button class="b1 ro-hide" onclick="${x.fix[1]}">${x.fix[0]}</button>`:""}</div>${x.items.slice(0,6).map(it=>`<button class="cki" onclick="${it[1]}"><span>${it[0]}</span><span class="go">${it[2]||"فتح"}</span></button>`).join("")}${x.items.length>6?`<details><summary>بقية السطور (${x.items.length-6})</summary>${x.items.slice(6).map(it=>`<button class="cki" onclick="${it[1]}"><span>${it[0]}</span><span class="go">${it[2]||"فتح"}</span></button>`).join("")}</details>`:""}</div>`).join(""):`<div class="rows"><div class="empty">${ic("check")}<br>كل شيء سليم</div></div>`}</div>`;};
-function fixAuto(){withUndo("صُحّحت تواريخ مصاريف المغادرة",()=>{D.bookings.filter(autoStale).forEach(alignAuto);});runAutoKeepUndo();setView("check");}
-function runAutoKeepUndo(){const u=_undo;runAutoExpenses();_undo=u;}
 /* an installed asset leaves the maintenance log and becomes one investment entry; the amount is unchanged */
 async function toCapex(id){if(READONLY)return;const m=D.maintenance.find(x=>x.id===id);if(!m||!await uiConfirm("نقل «"+m.issue+"» ("+money(m.cost)+" "+CUR()+") من الصيانة إلى الاستثمار؟ المبلغ والتاريخ لا يتغيّران."))return;
   withUndo("نُقل إلى الاستثمار",()=>{D.expenses.push({id:seq++,serial:Math.max(0,...D.expenses.map(e=>e.serial||0))+1,date:m.date,unit:m.unit,cat:"أثاث وأجهزة",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,needsAmount:false,spread:null});m.cost=0;m.note="التكلفة مسجّلة في الاستثمار";});setView("check");}
