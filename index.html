@@ -712,6 +712,7 @@ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Pr
   #pdfBox td{white-space:nowrap;}#pdfBox .sheet td:nth-child(4),body[data-view="cash"] #pdfBox td:nth-child(2){white-space:normal;}
   @media (min-width:921px){.sidebar{padding-top:env(safe-area-inset-top);}}
   @media (pointer:coarse){.dr-f .b1,.dr-f .b2{min-height:52px;font-size:15.5px;}.seg button{min-height:42px;}}
+  .rw.mo.sel{background:var(--gold-tint);}
 </style>
 </head>
 <body>
@@ -777,9 +778,9 @@ let CH={"Airbnb":{fee:15.5,vat:20,acct:"bank"},"Booking.com":{fee:15,vat:20,acct
 const DISC={none:0,weekly:10,monthly:30,early:20};
 const DTLABEL={none:"بدون",weekly:"أسبوعي",monthly:"شهري",early:"مبكر",custom:"مخصّص"};
 const STLABEL={upcoming:["Upcoming","قادم"],inhouse:["In-house","مستمر"],completed:["Completed","منتهي"],cancelled:["Cancelled","ملغى"]};
-const CATGROUPS=[["تشغيل الشقق",["تنظيف","غسيل","مستلزمات","تشغيل"]],["المرافق والاشتراكات",["ماء وكهرباء","اشتراكات"]],["العقار",["سنديك","صيانة"]],["الموظفون",["رواتب","نقل"]],["التسويق والرسوم",["تسويق","رسوم بنكية","تصريح السلطات"]],["إدارية وقانونية",["مصاريف قانونية","تأمين","ضرائب","محاسبة"]],["استثمار وتأسيس",["تجهيزات"]],["أخرى",["أخرى"]]];
+const CATGROUPS=[["تشغيل الشقق",["تنظيف","غسيل","مستلزمات","تشغيل"]],["المرافق والاشتراكات",["ماء وكهرباء","اشتراكات"]],["العقار",["سنديك","صيانة"]],["الموظفون",["رواتب","نقل"]],["التسويق والرسوم",["تسويق","رسوم بنكية","تصريح السلطات"]],["إدارية وقانونية",["مصاريف قانونية","تأمين","ضرائب","محاسبة"]],["استثمار وتأسيس",["أثاث وأجهزة"]],["أخرى",["أخرى"]]];
 const ECAT=[].concat.apply([],CATGROUPS.map(g=>g[1]));
-const CATRENAME={"رسوم":"رسوم بنكية"};
+const CATRENAME={"تجهيزات":"أثاث وأجهزة","رسوم":"رسوم بنكية"};
 function catGroup(c){for(const g of CATGROUPS){if(g[1].indexOf(c)>=0)return g[0];}return "أخرى";}
 const EMETHOD=["نقداً","تحويل","بطاقة","أخرى"];
 const PRI={high:["عالٍ","High"],med:["متوسط","Medium"],low:["منخفض","Low"]};
@@ -832,7 +833,7 @@ function defaultData(){
   const E=[]; let ei=1; const ae=(date,unit,cat,desc,amount,method)=>{E.push({id:5000+ei,serial:ei,date,unit,cat,desc,amount,method});ei++;};
   ae("2026-07-03","عام","ماء وكهرباء","فاتورة الكهرباء والماء",1850,"تحويل");
   ae("2026-07-08","Dar 62","تنظيف","تنظيف عميق بعد المغادرة",400,"نقداً");
-  ae("2026-07-12","Dar 45","تجهيزات","استبدال ستائر",1200,"بطاقة");
+  ae("2026-07-12","Dar 45","أثاث وأجهزة","استبدال ستائر",1200,"بطاقة");
   ae("2026-07-20","عام","تسويق","تصوير احترافي للشقق",2500,"تحويل");
   ae("2026-07-25","Dar 40","صيانة","إصلاح مكيف الهواء",900,"نقداً");
   const MT=[]; let mi=1; const am=(date,unit,issue,priority,status,tech,cost)=>{MT.push({id:6000+mi,serial:mi,date,unit,issue,priority,status,tech,cost});mi++;};
@@ -1209,7 +1210,7 @@ AFTER.expenses=function(){const dze=document.getElementById("expDrop");if(dze){d
   const dz=document.getElementById("expDrop");if(dz){dz.ondragover=e=>{e.preventDefault();dz.style.background="rgba(201,162,39,.28)";};dz.ondragleave=()=>{dz.style.background="var(--gold-tint)";};dz.ondrop=e=>{e.preventDefault();dz.style.background="var(--gold-tint)";const f=e.dataTransfer.files[0];if(f){const r=new FileReader();r.onload=async()=>{if(await uiConfirm("سيُضاف محتوى الملف إلى مصاريفك الحالية. متابعة؟"))importExpensesCSV(r.result);};r.readAsText(f,"utf-8");}};}
   const ci=document.getElementById("expCsv");if(ci&&!ci._wired){ci._wired=1;ci.addEventListener("change",e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{if(await uiConfirm("سيُضاف محتوى الملف إلى مصاريفك الحالية. متابعة؟"))importExpensesCSV(r.result);};r.readAsText(f,"utf-8");e.target.value="";});}
   expType="monthly";newExp();renderExpSheet();};
-const _EXPCAT={utilities:"ماء وكهرباء",cleaning:"تنظيف",maintenance:"صيانة","operating costs":"تشغيل",transport:"نقل",commission:"عمولة",other:"أخرى",equipment:"تجهيزات",marketing:"تسويق",fees:"رسوم بنكية",supplies:"لوازم",salary:"أجور",syndic:"تسيير (Syndic)",rent:"كراء",insurance:"تأمين"};
+const _EXPCAT={utilities:"ماء وكهرباء",cleaning:"تنظيف",maintenance:"صيانة","operating costs":"تشغيل",transport:"نقل",commission:"عمولة",other:"أخرى",equipment:"أثاث وأجهزة",marketing:"تسويق",fees:"رسوم بنكية",supplies:"لوازم",salary:"أجور",syndic:"تسيير (Syndic)",rent:"كراء",insurance:"تأمين"};
 const _EXPMETH={cash:"نقداً",online:"إلكتروني","bank transfer":"تحويل بنكي",card:"بطاقة",transfer:"تحويل"};
 
 function expenseCats(){const extra=[...new Set(D.expenses.map(e=>e.cat).filter(c=>c&&!ECAT.includes(c)))];return ECAT.concat(extra);}
@@ -1973,7 +1974,7 @@ function importExpensesCSV(text){
   const find=(...names)=>{for(const n of names){let i=hdr.findIndex(h=>h===n);if(i>=0)return i;i=hdr.findIndex(h=>h.includes(n));if(i>=0)return i;}return -1;};
   const iDate=find("date","التاريخ"),iUnit=find("unit name","unit","الشقة"),iType=find("expense type","type","category","الفئة","النوع"),iAmt=find("amount","المبلغ"),iPay=find("payment","method","الدفع"),iTo=find("paid to","vendor","المستفيد"),iNote=find("notes","note","البيان","ملاحظات");
   if(iDate<0||iAmt<0){toast("⚠︎ لم يتم العثور على أعمدة التاريخ/المبلغ");return;}
-  const CATMAP={utilities:"ماء وكهرباء",cleaning:"تنظيف",maintenance:"صيانة",repairs:"صيانة","operating costs":"تشغيل",operating:"تشغيل",transport:"نقل",commission:"رسوم بنكية",furniture:"تجهيزات",supplies:"مستلزمات",marketing:"تسويق",syndic:"سنديك",salary:"رواتب",salaries:"رواتب",rent:"كراء",insurance:"تأمين",taxes:"ضرائب",tax:"ضرائب",other:"أخرى"};
+  const CATMAP={utilities:"ماء وكهرباء",cleaning:"تنظيف",maintenance:"صيانة",repairs:"صيانة","operating costs":"تشغيل",operating:"تشغيل",transport:"نقل",commission:"رسوم بنكية",furniture:"أثاث وأجهزة",supplies:"مستلزمات",marketing:"تسويق",syndic:"سنديك",salary:"رواتب",salaries:"رواتب",rent:"كراء",insurance:"تأمين",taxes:"ضرائب",tax:"ضرائب",other:"أخرى"};
   const PAYMAP={cash:"نقداً",online:"أونلاين","bank transfer":"تحويل",transfer:"تحويل",card:"بطاقة"};
   let added=0,skipped=0,maint=0;
   for(let r=1;r<rows.length;r++){const row=rows[r];
@@ -2582,7 +2583,7 @@ function saveExpMore(){const n=D.expenses.length,u=val("eUnit"),d=val("eDate");_
 let _keep=false;
 
 /* ---------- one line: "تنظيف 43 200" or "حجز 42 من 5 إلى 8 يناير 700" ---------- */
-const SYN=[["ماء وكهرباء","كهرب ماء امانديس amendis فاتوره"],["نقل","نقل تاكسي طاكسي بنزين مواصلات taxi"],["رواتب","راتب رواتب اجره"],["اشتراكات","انترنت نتفلكس نتفليكس هاتف اشتراك wifi netflix واي"],["غسيل","غسيل تصبين ملاءات فوط"],["تنظيف","تنظيف نظافه عامله"],["مستلزمات","مستلزمات صابون مناديل قهوه لوازم"],["سنديك","سنديك syndic"],["تجهيزات","تجهيز مكيف اثاث ثلاجه تلفاز سرير استثمار"],["تصريح السلطات","تصريح سلطات شرطه"],["رسوم بنكية","بنك بنكيه عموله"],["صيانة","صيانه اصلاح سباك كهربائي عطل"],["تسويق","تسويق اعلان تصوير"],["مصاريف قانونية","محامي محام موثق"]];
+const SYN=[["ماء وكهرباء","كهرب ماء امانديس amendis فاتوره"],["نقل","نقل تاكسي طاكسي بنزين مواصلات taxi"],["رواتب","راتب رواتب اجره"],["اشتراكات","انترنت نتفلكس نتفليكس هاتف اشتراك wifi netflix واي"],["غسيل","غسيل تصبين ملاءات"],["تنظيف","تنظيف نظافه عامله"],["مستلزمات","مستلزمات تجهيز فوط مناشف اغطيه مخده ستاره خلاط محمصه مكواه مروحه غلايه اواني صابون مناديل قهوه لوازم"],["سنديك","سنديك syndic"],["أثاث وأجهزة","مكيف اثاث ثلاجه تلفاز سرير غساله كنبه خزانه سخان استثمار"],["تصريح السلطات","تصريح سلطات شرطه"],["رسوم بنكية","بنك بنكيه عموله"],["صيانة","صيانه اصلاح سباك كهربائي عطل"],["تسويق","تسويق اعلان تصوير"],["مصاريف قانونية","محامي محام موثق"]];
 function parseLine(raw){
   let t=" "+arN(raw).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/(\d)[,،](?=\d{3}(?!\d))/g,"$1").replace(/[،,؛]/g," ").replace(/(\d)\s+(?=000\b)/g,"$1")+" ",r={};
   const cut=re=>{const m=re.exec(t);if(m)t=t.replace(m[0]," ");return m;},now=todayIso(),Y=+now.slice(0,4);
@@ -2826,6 +2827,7 @@ DRAWERS.expenses=()=>drawerHtml("expTitle","مصروف جديد",`
   <div class="field big"><label for="eAmount">المبلغ (${CUR()})</label><input id="eAmount" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
   <div class="chips" id="eChips"></div>
   <div class="field"><label for="eCat">كل الفئات</label><select id="eCat" onchange="toggleCatCustom();updMeterHint();catChips()"></select></div>
+  <p class="hint" id="eCapHint" style="display:none">استثمار: أثاث ثقيل أو جهاز يعيش 5 سنوات فأكثر. الفوط والأغطية والأدوات الصغيرة سجّليها «مستلزمات».</p>
   <div class="field" id="eCatWrap" style="display:none"><label>اسم الفئة الجديدة</label><input id="eCatCustom"></div>
   <div class="field"><label for="eUnit">الشقة</label><select id="eUnit" onchange="updMeterHint()"></select></div><div class="field"><label for="eDate">التاريخ</label><input id="eDate" type="date" onchange="if(editingExp==null)setV('ePaidDate',this.value)"></div>
   <div class="field"><label for="eDesc">البيان</label><input id="eDesc" placeholder="وصف قصير"></div><div class="hint" id="eMeterHint" style="display:none"></div>
@@ -2833,7 +2835,8 @@ DRAWERS.expenses=()=>drawerHtml("expTitle","مصروف جديد",`
   <details id="dExp"><summary>خيارات إضافية</summary><div><div class="row2"><div class="field"><label for="eMethod">طريقة الدفع</label><select id="eMethod" onchange="updEAcct()">${EMETHOD.map(c=>`<option>${c}</option>`).join("")}</select></div><div class="field"><label for="eAcct">يُخصم من</label><input id="eAcct" readonly></div></div>
   <div class="row2"><div class="field"><label for="eSpread">توزيع على عدد أشهر</label><input id="eSpread" type="number" min="2" max="60" placeholder="مثال: 12"></div><div class="field"><label for="eSpreadFrom">ابتداءً من شهر</label><input id="eSpreadFrom" type="month"></div></div></div></details>`,
   `<button class="b1" id="expSave" onclick="saveExp()">سجّل المصروف</button><button class="b2" id="expMore" onclick="saveExpMore()">حفظ وإضافة آخر</button><button class="b2" id="expCancel" style="display:none" onclick="newExp();closeDrawer()">إلغاء</button><button class="ib del ed-only" onclick="const i=editingExp;closeDrawer();delExp(i)" aria-label="حذف المصروف" title="حذف">${ic("trash")}</button>`);
-function catChips(){const el=document.getElementById("eChips");if(!el)return;const n={},from=addDays(todayIso(),-180);D.expenses.forEach(e=>{if(!e.auto&&e.date>=from)n[e.cat]=(n[e.cat]||0)+1;});
+function capHint(){const h=document.getElementById("eCapHint");if(h)h.style.display=catGroup(val("eCat"))===CAPEX_G?"":"none";}
+function catChips(){capHint();const el=document.getElementById("eChips");if(!el)return;const n={},from=addDays(todayIso(),-180);D.expenses.forEach(e=>{if(!e.auto&&e.date>=from)n[e.cat]=(n[e.cat]||0)+1;});
   const top=Object.keys(n).sort((a,b)=>n[b]-n[a]).slice(0,8),now=val("eCat");el.innerHTML=top.map((c,i)=>`<button class="${c===now?"on":""}" onclick="pickCat(${i})">${esc(c)}</button>`).join("");el._c=top;}
 function pickCat(i){document.getElementById("eCat").value=document.getElementById("eChips")._c[i];toggleCatCustom();updMeterHint();catChips();}
 function openNewExpense(){if(CURRENT!=="expenses")setView("expenses");if(editingExp!=null)newExp();openDrawer();if(matchMedia("(pointer:fine)").matches)setTimeout(()=>document.getElementById("eAmount").focus(),230);}
@@ -2867,9 +2870,10 @@ function renderMtList(list){document.getElementById("mtCount").textContent=D.mai
 function mtNext(id){const m=D.maintenance.find(x=>x.id===id);if(!m)return;if(m.status==="open"){m.status="progress";save();renderMtSheet();}else{editMt(id);document.getElementById("mStatus").value="done";toast("راجعي التكلفة ثم احفظي");}}
 
 /* ---------- TREASURY ---------- */
-let cashKind="cash",cxLimit=60;
+let cashKind="cash",cxLimit=60,cashMon=null;
+function openCashMonth(m){cashMon=cashMon===m?null:m;cxLimit=60;cashKind="cash";renderCashSheet();if(cashMon!=null){const e=document.getElementById("cxMoves");if(e)e.scrollIntoView({behavior:"smooth",block:"start"});}}
 /* treasury */
-VIEWS.cash=function(){cxLimit=60;const ys=cashYearsInData();if(cashYear===null||ys.indexOf(+cashYear)<0)cashYear=ys.indexOf(cashCurYear())>=0?cashCurYear():ys[ys.length-1];
+VIEWS.cash=function(){cxLimit=60;cashMon=null;const ys=cashYearsInData();if(cashYear===null||ys.indexOf(+cashYear)<0)cashYear=ys.indexOf(cashCurYear())>=0?cashCurYear():ys[ys.length-1];
   return pgFrame("الخزينة "+cashYear,"الكاش الذي في يدك، من الحجوزات المباشرة",`<button class="b2 ro-hide" onclick="openCash('set')">${ic("settings")}الإعدادات</button><button class="b2 ro-hide" onclick="openCash('cnt')">${ic("check")}جرد الكاش</button><button class="b1 ro-hide ph-new" onclick="openCash('tr')">${ic("swap")}حوالة جديدة</button>`,
   `${ys.length>1?`<div class="flt noprint"><div class="seg">${ys.map(y=>`<button class="${+y===+cashYear?"on":""}" onclick="cashYear=${y};setView('cash')">${y}</button>`).join("")}</div></div>`:""}<div class="pg-list" id="cxPage"></div>`);};
 DRAWERS.cash=()=>{const cs=cashCompute().cs;return drawerHtml("csTitle","حوالة جديدة",`<div id="cfTr">
@@ -2890,14 +2894,15 @@ function renderCashPage(c){const el=document.getElementById("cxPage");if(!el)ret
   let bal=open;const mon=[];for(let m=0;m<12;m++){const k=cashYear+"-"+pad2(m+1),x=cs.filter(e=>e.date.slice(0,7)===k);if(!x.length)continue;const i=S(x.filter(e=>e.kind==="in")),o=S(x.filter(e=>e.kind==="out")),t=S(x.filter(e=>e.kind==="transfer"));bal+=i+o+t;mon.push([m,i,o,t,bal]);}
   let neg=null;const dayEnd={};cs.forEach(e=>dayEnd[e.date]=e.cashBal);Object.keys(dayEnd).sort().forEach(d=>{const v=dayEnd[d];if(v<0){if(!neg)neg=[d,d,v];neg[1]=d;if(v<neg[2])neg[2]=v;}});
   const sg=(v)=>v?`<span class="num ${v>0?"up":"dn"}">${v>0?"+":"−"}${money(Math.abs(v))}</span>`:'<span class="m">0</span>';
-  const list=(cashKind==="bank"?ev.filter(e=>e.kind==="in"&&e.bankDelta):cashKind==="cash"?cs:cs.filter(e=>cashKind==="capex"?e.capex:e.kind===cashKind)).slice().reverse();
+  const list=(cashKind==="bank"?ev.filter(e=>e.kind==="in"&&e.bankDelta):cashKind==="cash"?cs:cs.filter(e=>cashKind==="capex"?e.capex:e.kind===cashKind)).filter(e=>cashMon==null||+e.date.slice(5,7)-1===cashMon).slice().reverse();
+  const top=cashMon==null?[]:cs.filter(e=>e.kind==="out"&&+e.date.slice(5,7)-1===cashMon).sort((a,b)=>a.cashDelta-b.cashDelta).slice(0,5);
   el.innerHTML=(c.shortfall>0?`<div class="atn" style="margin-bottom:14px"><button onclick="openCash('set')"><span class="dot" style="background:var(--red)"></span>الكاش أقل من الحد الأدنى بـ ${money(c.shortfall)} ${CUR()}</button></div>`:"")
   +`<div class="sum"><div style="background:var(--navy);border-color:var(--navy)"><span style="color:#C9D4DF">رصيد الصندوق</span><b style="color:#fff;font-size:22px">${money(end)} <i style="color:#C9D4DF">${CUR()}</i></b></div>${sumCard("رصيد البداية",money(open)+" "+cur())}${sumCard("حجوزات مباشرة",sg(inn))}${sumCard("مصاريف التشغيل",sg(out-cx))}${sumCard("استثمار وتأسيس",sg(cx))}${sumCard("الحوالات",sg(tr))}</div>
   ${c.dues.length?`<div class="atn"><button onclick="showDues()"><span class="dot" style="background:var(--red)"></span><span>${cnt(c.dues.length,"مصروف واحد غير مسدّد","مصروفان غير مسدّدين","مصاريف غير مسدّدة","مصروفاً غير مسدّد")}، المجموع ${money(c.duesTotal)} ${CUR()}، لم تُخصم بعد</span><span class="sp"></span><span class="go">عرض</span></button></div>`:""}
   ${neg?`<div class="atn" style="margin-top:10px"><details><summary><span class="dot" style="background:#D98A00"></span><span>الرصيد ينزل تحت الصفر من ${dAr(neg[0])} إلى ${dAr(neg[1])}</span><span class="sp"></span><span class="go">التفاصيل</span></summary><p>لا يمكن أن يكون الكاش سالباً، فهناك تاريخ غير دقيق أو دخل لم يُسجّل. أدنى رصيد: ${money(neg[2])} ${CUR()}.</p></details></div>`:""}
   ${lastCountHtml()}
-  <div class="st2">شهراً بشهر</div><div class="rows scr"><div class="rw mo h"><span>الشهر</span><span>دخل</span><span>مصاريف</span><span>حوالات</span><span>صافي الشهر</span><span>الرصيد آخر الشهر</span></div>${mon.map(r=>`<div class="rw mo"><b>${MONTHS_AR[r[0]]}</b>${sg(r[1])}${sg(r[2])}${sg(r[3])}${sg(r[1]+r[2]+r[3])}<span class="num ${r[4]<0?"dn":""}">${money(r[4])}</span></div>`).join("")}</div>
-  <div class="st2"><span>الحركات</span><span class="sp"></span><span class="flt" style="margin:0"><select onchange="cashKind=this.value;cxLimit=60;renderCashSheet()" aria-label="نوع الحركة">${[["cash","كل حركات الصندوق"],["in","الدخل"],["out","المصاريف"],["capex","الاستثمار فقط"],["transfer","الحوالات"],["bank","وارد بنك المالك (للمعلومة)"]].map(o=>`<option value="${o[0]}" ${cashKind===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></span></div>
+  <div class="st2">شهراً بشهر</div><p class="hint" style="margin:-6px 0 10px">اضغطي على شهر لترَي مصاريفه وحركاته.</p><div class="rows scr"><div class="rw mo h"><span>الشهر</span><span>دخل</span><span>مصاريف</span><span>حوالات</span><span>صافي الشهر</span><span>الرصيد آخر الشهر</span></div>${mon.map(r=>`<div class="rw mo k${cashMon===r[0]?" sel":""}" role="button" tabindex="0" onclick="openCashMonth(${r[0]})"><b>${MONTHS_AR[r[0]]}</b>${sg(r[1])}${sg(r[2])}${sg(r[3])}${sg(r[1]+r[2]+r[3])}<span class="num ${r[4]<0?"dn":""}">${money(r[4])}</span></div>`).join("")}</div>
+  ${top.length?`<div class="st2" id="cxMoves"><span>أكبر مصاريف ${MONTHS_AR[cashMon]}</span><span class="sp"></span><button class="b2" onclick="openCashMonth(${cashMon})">كل الأشهر</button></div><div class="rows">${top.map(e=>`<div class="rw cm"><span class="c2 m">${dAr(e.date)}</span><span class="c1 el">${esc(e.desc)}</span><span class="cn">${sg(e.cashDelta)}</span><span class="bal"></span><span></span></div>`).join("")}</div>`:""}<div class="st2"><span>${cashMon==null?"الحركات":"كل حركات "+MONTHS_AR[cashMon]}</span><span class="sp"></span><span class="flt" style="margin:0"><select onchange="cashKind=this.value;cxLimit=60;renderCashSheet()" aria-label="نوع الحركة">${[["cash","كل حركات الصندوق"],["in","الدخل"],["out","المصاريف"],["capex","الاستثمار فقط"],["transfer","الحوالات"],["bank","وارد بنك المالك (للمعلومة)"]].map(o=>`<option value="${o[0]}" ${cashKind===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></span></div>
   <div class="rows">${list.length?`<div class="rw cm h"><span>التاريخ</span><span>البيان</span><span>المبلغ</span><span>${cashKind==="bank"?"":"الرصيد بعدها"}</span><span></span></div>`+list.slice(0,cxLimit).map(e=>`<div class="rw cm"><span class="c2 m">${dAr(e.date)}</span><span class="c1 el">${esc(e.desc)}</span><span class="cn">${sg(cashKind==="bank"?e.bankDelta:e.cashDelta)}</span><span class="bal m">${cashKind==="bank"?"":money(e.cashBal)}</span><span class="act">${e.kind==="transfer"?`<button class="ib del ro-hide" onclick="delCashTransfer(${e.id})" aria-label="حذف الحوالة" title="حذف">${ic("trash")}</button>`:""}</span></div>`).join("")+(list.length>cxLimit?`<button class="more" onclick="cxLimit+=150;renderCashSheet()">عرض المزيد (${list.length-cxLimit})</button>`:""):'<div class="empty">لا حركات</div>'}</div>`;}
 
 /* ---------- search and quick add ---------- */
@@ -2949,9 +2954,9 @@ function investData(){const t=todayIso(),ys=yearsInData(),s=new Date(ys[0],0,1,1
   const years=ys.map(y=>{const a=new Date(y,0,1,12),z=new Date(y+1,0,1,12),r=rangeStats(a,z<e?z:e),c=sumAmt(cx.filter(x=>+x.date.slice(0,4)===y)),o=sumAmt(op.filter(x=>+x.date.slice(0,4)===y));return {y,net:r.net,op:o,profit:r.net-o,cx:c};});
   const T=k=>years.reduce((q,r)=>q+r[k],0);
   return {units,shared:sumAmt(shared),general:sumAmt(gen),years,inv:T("cx"),profit:T("profit"),list:cx.sort((a,b)=>a.date<b.date?1:-1)};}
-VIEWS.invest=function(){return pgFrame("الاستثمار والتأسيس","التجهيزات والأصول، منفصلة عن مصاريف التشغيل",`<button class="b1 ro-hide ph-new" onclick="openNewInvest()">${ic("plus")}استثمار جديد</button>`,`<div class="pg-list" id="ivPage"></div>`);};
+VIEWS.invest=function(){return pgFrame("الاستثمار والتأسيس","أثاث وأجهزة تعيش 5 سنوات فأكثر، خارج مصاريف التشغيل",`<button class="b1 ro-hide ph-new" onclick="openNewInvest()">${ic("plus")}استثمار جديد</button>`,`<div class="pg-list" id="ivPage"></div>`);};
 AFTER.invest=function(){renderInvest();};
-function openNewInvest(){openNewExpense();document.getElementById("eCat").value="تجهيزات";toggleCatCustom();catChips();document.getElementById("expTitle").textContent="استثمار جديد";}
+function openNewInvest(){openNewExpense();document.getElementById("eCat").value="أثاث وأجهزة";toggleCatCustom();catChips();document.getElementById("expTitle").textContent="استثمار جديد";}
 function renderInvest(){const d=investData(),ys=d.years.filter(r=>r.cx||r.net),L=d.list.filter(x=>invY==="all"||x.date.slice(0,4)===invY),N=v=>`<span class="num ${v<0?"dn":""}">${money(v)}</span>`;
   const rec=u=>u.inv>0?(u.con>=u.inv?'<span class="pill okp">استُرد</span>':`<span class="num">${pct(Math.max(0,u.con)/u.inv*100)}</span>`):'<span class="m">لا استثمار</span>';
   document.getElementById("ivPage").innerHTML=`<div class="sum">${sumCard("مجموع الاستثمار",money(d.inv)+" "+cur())}${sumCard("الربح التشغيلي منذ البداية",money(d.profit)+" "+cur())}${sumCard("المتبقي بعد الاستثمار",money(d.profit-d.inv)+" "+cur())}</div>
@@ -2989,7 +2994,7 @@ function fixAuto(){withUndo("صُحّحت تواريخ مصاريف المغاد
 function runAutoKeepUndo(){const u=_undo;runAutoExpenses();_undo=u;}
 /* an installed asset leaves the maintenance log and becomes one investment entry; the amount is unchanged */
 async function toCapex(id){if(READONLY)return;const m=D.maintenance.find(x=>x.id===id);if(!m||!await uiConfirm("نقل «"+m.issue+"» ("+money(m.cost)+" "+CUR()+") من الصيانة إلى الاستثمار؟ المبلغ والتاريخ لا يتغيّران."))return;
-  withUndo("نُقل إلى الاستثمار",()=>{D.expenses.push({id:seq++,serial:Math.max(0,...D.expenses.map(e=>e.serial||0))+1,date:m.date,unit:m.unit,cat:"تجهيزات",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,needsAmount:false,spread:null});m.cost=0;m.note="التكلفة مسجّلة في الاستثمار";});setView("check");}
+  withUndo("نُقل إلى الاستثمار",()=>{D.expenses.push({id:seq++,serial:Math.max(0,...D.expenses.map(e=>e.serial||0))+1,date:m.date,unit:m.unit,cat:"أثاث وأجهزة",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,needsAmount:false,spread:null});m.cost=0;m.note="التكلفة مسجّلة في الاستثمار";});setView("check");}
 
 /* settings: data and backup card */
 function dataCardHtml(){const l=!CLOUD&&!!window.showOpenFilePicker;return `<div class="sect2" style="margin-top:0">البيانات والنسخ الاحتياطي</div><div class="dcard"><p>${D.bookings.length} حجزاً و${D.expenses.length} مصروفاً محفوظة على ${CLOUD||ghToken()?"كل أجهزتك":"هذا الجهاز"+(fileHandle?" وفي الملف المرتبط":"")}.</p>
@@ -3033,7 +3038,7 @@ VIEWS.expan=function(){
     <div class="field"><label>الشهر</label><select id="eaM" onchange="renderExpAn()" data-ro-ok><option value="">كل الأشهر</option>${MONTHS_AR.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select></div>
     <button class="btn btn-nav" style="width:100%;margin-top:8px" onclick="doPrint()" data-ro-ok>طباعة أو PDF</button>
     <button class="io-btn" style="width:100%;margin-top:8px" onclick="expAnCSV()" data-ro-ok>تصدير CSV</button>
-    <p class="hint" style="margin-top:12px;line-height:1.9">هذه الصفحة لمصاريف التشغيل. التجهيزات استثمار وتظهر وحدها في آخر الصفحة. الصيانة المنجزة تدخل في الحساب مصروفاً. والسنديك يظهر موزّعاً على أشهر السنة. مصاريف «عام» لا تُنسب لشقة بعينها.</p>
+    <p class="hint" style="margin-top:12px;line-height:1.9">هذه الصفحة لمصاريف التشغيل. الأثاث والأجهزة استثمار وتظهر وحدها في آخر الصفحة. الصيانة المنجزة تدخل في الحساب مصروفاً. والسنديك يظهر موزّعاً على أشهر السنة. مصاريف «عام» لا تُنسب لشقة بعينها.</p>
   </aside><div class="canvas"><div class="sheet" id="sheet"></div></div></div>`;
 };
 AFTER.expan=function(){
@@ -3312,7 +3317,7 @@ const RECUR_ROWS=[
 ];
 function recurKind(e){
   const c=String(e.cat||""),t=(c+" "+String(e.desc||"")).toLowerCase();
-  if(c==="تجهيزات"||c==="مستلزمات"||c==="تسويق")return null;
+  if(c==="أثاث وأجهزة"||c==="مستلزمات"||c==="تسويق")return null;
   if(c==="رواتب")return "sal";
   if(c==="نقل")return "trn";
   if(/netflix|netflex|نتفليكس/.test(t))return "nfx";
