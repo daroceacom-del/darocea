@@ -2026,7 +2026,8 @@ function renderPublicSite(){
 }
 window.addEventListener("scroll",()=>{if(pubView!=="list")return;const nav=document.getElementById("pnav");if(nav)nav.classList.toggle("solid",window.scrollY>60);});
 /* ---------- CASH MANAGEMENT ---------- */
-let cashYear="all";
+let cashYear=null;
+function cashCurYear(){const cs=D.cashSettings||{};const y=+String(cs.openingDate||"2026").slice(0,4);return y||2026;}
 function cashOnly(){return !(D.cashSettings&&D.cashSettings.cashOnly===false);}
 function cashCompute(){
   const cs=D.cashSettings||{openingDate:"2026-01-01",openingCash:0,openingBank:0,minCash:0};
@@ -2054,7 +2055,7 @@ function cashCompute(){
   events.sort((a,b)=>a.date<b.date?-1:(a.date>b.date?1:0));
   let cash=Number(cs.openingCash)||0,bank=Number(cs.openingBank)||0;
   events.forEach(ev=>{cash+=ev.cashDelta;bank+=ev.bankDelta;ev.cashBal=cash;ev.bankBal=bank;});
-  const dues=D.expenses.filter(e=>!e.paid);const duesTotal=dues.reduce((t,e)=>t+(Number(e.amount)||0),0);
+  const dues=D.expenses.filter(e=>!e.paid&&(pIso(e.date)||openD)>=openD);const duesTotal=dues.reduce((t,e)=>t+(Number(e.amount)||0),0);
   const minCash=Number(cs.minCash)||0;const shortfall=Math.max(0,minCash-cash);
   return {cash,bank,total:cash+bank,events,openD,cs,dues,duesTotal,minCash,shortfall};
 }
@@ -2097,7 +2098,7 @@ function cashSummary(s,e){
   });
   const closeCash=openCash+directCash+otherCashIn-cashExpOut-c2bTotal+b2cTotal;
   const closeBank=openBank+airbnbBank+bookingBank+otherBankIn-bankExpOut+c2bTotal-b2cTotal;
-  const dues=D.expenses.filter(x=>!x.paid);const duesTotal=dues.reduce((t,x)=>t+(Number(x.amount)||0),0);
+  const dues=D.expenses.filter(x=>!x.paid&&(pIso(x.date)||openD)>=openD);const duesTotal=dues.reduce((t,x)=>t+(Number(x.amount)||0),0);
   const minCash=Number(cs.minCash)||0;const shortfall=Math.max(0,minCash-closeCash);
   return {openCash,openBank,directCash,otherCashIn,airbnbBank,bookingBank,otherBankIn,cashExpOut,bankExpOut,c2bTotal,b2cTotal,closeCash,closeBank,minCash,shortfall,duesTotal};
 }
@@ -2134,9 +2135,9 @@ function cashSummarySheet(s,e,pe,pa){
    <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-top:22px"><div class="kpi"><div class="v">${money(r.closeCash)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد الصندوق<span class="ar">Cash on hand</span></div></div><div class="kpi"><div class="v">${money(r.closeBank)}<span class="c"> ${CUR()}</span></div><div class="l">رصيد البنك<span class="ar">Bank balance</span></div></div><div class="kpi" style="${r.duesTotal>0?'background:var(--red-t)':''}"><div class="v" style="${r.duesTotal>0?'color:var(--red)':''}">${money(r.duesTotal)}<span class="c"> ${CUR()}</span></div><div class="l">مستحقّات غير مسدّدة<span class="ar">Outstanding bills</span></div></div></div>
    ${sheetFoot()}`;
 }
-function cashYearsInData(){const c=cashCompute();const ys=new Set();c.events.forEach(e=>ys.add(+e.date.slice(0,4)));if(!ys.size)ys.add(new Date().getFullYear());return [...ys].sort();}
+function cashYearsInData(){const c=cashCompute();const ys=new Set();c.events.forEach(e=>ys.add(+e.date.slice(0,4)));ys.add(cashCurYear());return [...ys].filter(y=>y>=cashCurYear()).sort();}
 VIEWS.cash=function(){const c=cashCompute();const cs=c.cs;const ys=cashYearsInData();
-  const yBtns=`<button class="io-btn" style="flex:0 0 auto" data-ro-ok onclick="setCashYear('all')" id="cashYall">الكل</button>`+ys.map(y=>`<button class="io-btn" style="flex:0 0 auto" data-ro-ok onclick="setCashYear(${y})" id="cashY${y}">${y}</button>`).join("");
+  if(cashYear===null||ys.indexOf(+cashYear)<0)cashYear=ys.indexOf(cashCurYear())>=0?cashCurYear():ys[ys.length-1];const yBtns=ys.map(y=>`<button class="io-btn" style="flex:0 0 auto" data-ro-ok onclick="setCashYear(${y})" id="cashY${y}">${y}</button>`).join("");
   const trRows=(D.cashTransfers||[]).slice().sort((a,b)=>a.date<b.date?1:-1).map(t=>`<div class="lrow"><div class="g"><b>${t.dir==="c2b"?"تحويل إلى البنك":"تحويل من البنك"} · ${money(t.amount)} ${CUR()}</b><span>${fmtShort(t.date)}${t.note?" · "+esc(t.note):""}</span></div><div class="a"><button onclick="delCashTransfer(${t.id})">×</button></div></div>`).join("");
   return `<div class="workspace"><aside class="panel noprint">
     <div class="ptitle">🏦 الخزينة</div><div class="psub">متابعة النقدية بالصندوق والبنك — وتنبيهك عند الحاجة لطلب الدعم من الإدارة.</div>
@@ -2172,9 +2173,9 @@ function delCashTransfer(id){if(!confirm("حذف هذا التحويل؟"))retur
 function cashMarkPaidFromLedger(id){quickMarkPaid(id);renderCashSheet();}
 function renderCashSheet(){
   const c=cashCompute();const ys=cashYearsInData();
-  [...ys.map(String),"all"].forEach(k=>{const b=document.getElementById("cashY"+k);if(b){b.style.background="var(--gold-tint)";b.style.color="var(--gold-text)";}});
+  ys.map(String).forEach(k=>{const b=document.getElementById("cashY"+k);if(b){b.style.background="var(--gold-tint)";b.style.color="var(--gold-text)";}});
   const act=document.getElementById("cashY"+cashYear);if(act){act.style.background="var(--navy)";act.style.color="#fff";}
-  const events=cashYear==="all"?c.events:c.events.filter(e=>e.date.slice(0,4)===String(cashYear));
+  const events=c.events.filter(e=>e.date.slice(0,4)===String(cashYear));
   const alertBlock=c.shortfall>0?`<div style="background:var(--red-t);border:1.5px solid rgba(178,59,59,.4);border-radius:12px;padding:14px 16px;margin-bottom:18px;display:flex;align-items:center;gap:12px">
     <span style="font-size:26px">⚠️</span>
     <div><div style="font-weight:800;color:var(--red);font-size:13.5px">الصندوق دون الحدّ الأدنى (${money(c.minCash)} ${CUR()}) — يُرجى طلب الدعم من الإدارة</div>
