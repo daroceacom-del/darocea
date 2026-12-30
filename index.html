@@ -89,6 +89,7 @@ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Pr
   .lrow .sw{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
   .lrow .g{flex:1;min-width:0;}.lrow .g b{color:var(--navy);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.lrow .g span{font-size:11px;color:var(--muted);}
   .lrow .a{display:flex;gap:5px;}.lrow .a button{border:1px solid var(--line);background:#fff;border-radius:7px;width:26px;height:26px;cursor:pointer;font-size:13px;}
+  .ynote{font-size:12px;line-height:1.7;color:var(--navy);background:#FBF5E3;border-radius:10px;padding:8px 14px;margin:12px 0;}
   .hint{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.6;}
   .io{display:flex;gap:8px;}.io-btn{flex:1;border:1px solid var(--gold-line);background:var(--gold-tint);color:var(--gold-text);border-radius:9px;padding:9px;font-family:var(--font);font-weight:700;font-size:12px;cursor:pointer;}
   #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:99;}
@@ -1417,6 +1418,10 @@ function _paidMerge(fileD,localD){
   (fileD.expenses||[]).forEach(e=>{if(!e.paid){const l=lm.get(key(e));if(l){e.paid=true;e.paidDate=l.paidDate||e.paidDate||"";if(l.method)e.method=l.method;n++;}}});
   return n;
 }
+/* the clean-up that loading applies, done on a copy: a category renamed by an update must not look like an edit made on this device */
+function normData(o){const d=D,c=CH,q=seq;D=JSON.parse(JSON.stringify(o));try{migrate();return D;}finally{D=d;CH=c;seq=q;}}
+/* one entry changed in both places: keep both sets of edits; a field changed twice keeps this device's value */
+function mergeRec(b,l,f){const J=JSON.stringify,o=Object.assign({},f);Object.keys(Object.assign({},b,l)).forEach(k=>{if(J(l[k])===J(b[k]))return;if(l[k]===undefined)delete o[k];else o[k]=l[k];});return o;}
 /* three-way merge: base = last version shared by this device and the file */
 const _LISTS=["bookings","expenses","maintenance","cashTransfers","cashCounts"];
 function _autoKey(e){return e.auto?[e.date,e.unit,e.cat,e.desc,e.bookingId||""].join("|"):null;}
@@ -1430,7 +1435,7 @@ function mergeData(base,local,file){
       const b=B.get(f.id),l=L.get(f.id);
       if(b===undefined){res.push(f);return;}
       if(!l){if(J(f)!==b)res.push(f);return;}                 /* deleted here, unless edited in the file */
-      res.push(J(l)!==b?l:f);
+      res.push(J(l)===b?f:J(f)===b?l:mergeRec(JSON.parse(b),l,f));
     });
     (local[k]||[]).forEach(l=>{
       const b=B.get(l.id),f=F.get(l.id);
@@ -1458,7 +1463,7 @@ async function _syncNow(ask,tries){
       let o=null;try{o=_unwrap(txt);}catch(e){}
       if(!o){_setLink("error");if(ask)toast("تعذّر قراءة ملف البيانات. لم يتغيّر شيء فيه.");return false;}
       const local=D;let merged;
-      if(baseTxt)merged=mergeData(JSON.parse(baseTxt),local,o);else{_paidMerge(o,local);merged=o;}
+      if(baseTxt)merged=mergeData(normData(JSON.parse(baseTxt)),local,normData(o));else{_paidMerge(o,local);merged=o;}
       merged.month=D.month;
       if(JSON.stringify(merged)!==JSON.stringify(D)){const had=[D.bookings.length,D.expenses.length].join();D=merged;migrate();_store();changed=true;if(had!==[D.bookings.length,D.expenses.length].join()||ask)toast("حُدّثت البيانات من الملف: "+D.bookings.length+" حجزاً و"+D.expenses.length+" مصروفاً");}
     }
@@ -1777,7 +1782,7 @@ function renderAnalytics(){const ys=yearsInData();
   const catItems=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(c=>({label:c,value:Math.round(byCat[c]),color:"#B23B3B"}));
   const catChart=catItems.length?svgBars(catItems):'<p style="color:var(--muted);font-size:11px;text-align:center;padding:12px">لا مصاريف مسجّلة.</p>';
   document.getElementById("sheet").innerHTML=sheetHead("Analytics","لوحة التحليل الذكية",`<div class="brow"><span class="blab">Scope<span class="ar">النطاق</span></span><span class="bval">${scope}</span></div><div class="brow"><span class="blab">RevPAR</span><span class="bval">${money(RevPAR)} ${CUR()}</span></div><div class="brow"><span class="blab">Occupancy<span class="ar">الإشغال</span></span><span class="bval">${pct(occ)}</span></div>`)
-   +`<hr class="rule">${kpiFin}${kpiHotel}
+   +`<hr class="rule">${kpiFin}${yearNote(anaYear==="all"?yearsInData():[anaYear])}${kpiHotel}
    <div class="sect"><span>Hotel KPIs by Unit</span><span class="ar-in">المؤشّرات الفندقية حسب الشقة · ${scope}</span></div>${uTable}
    <div class="sect"><span>RevPAR by Unit</span><span class="ar-in">الإيراد لكل ليلة متاحة حسب الشقة</span></div>${revChart}
    <div class="sect"><span>Smart Insights</span><span class="ar-in">رؤى ذكية وأفكار تسعير</span></div>${insBox}
@@ -2351,6 +2356,8 @@ function dayTxtS(e){return e.nodate?NODATE:fmtShort(e.date);}
 function byDay(a,b){return (a.nodate?1:0)-(b.nodate?1:0)||(a.date<b.date?-1:a.date>b.date?1:0);}
 function inSpan(e,s,t){const d=pIso(e.date);if(!d)return false;if(!e.nodate)return d>=s&&d<t;const y=+e.date.slice(0,4);return s<=new Date(y,0,1,12)&&t>=new Date(y+1,0,1,12);}
 function cashDay(e){if(!e.nodate)return e.paidDate||e.date;const t=todayIso(),z=e.date.slice(0,4)+"-12-31";return t<z?t:z;}
+/* a remark kept with the data about a whole year (who paid its costs), shown wherever that year's costs are read or compared */
+function yearNote(ys){const n=D.yearNotes||{};return [...new Set(ys.map(String))].filter(y=>n[y]).map(y=>`<p class="ynote"><b>${y}:</b> ${esc(n[y])}</p>`).join("");}
 function noDates(){return D.expenses.filter(e=>e.nodate&&e.paid);}
 function showNoDates(){setView("expenses");expQuick("nodate");}
 const CAPEX_G="استثمار وتأسيس";
@@ -2990,11 +2997,11 @@ VIEWS.cost=function(){return pgFrame("تكلفة الليلة","لتحديد ا�
 AFTER.cost=function(){renderCost();};
 function renderCost(){const ys=yearsInData().filter(y=>y<=new Date().getFullYear());if(costY===null||!ys.includes(costY))costY=ys[ys.length-1];const d=costData(costY),N=(v,c)=>`<span class="num ${c||""}">${money(v)}</span>`,tc=d.months.reduce((a,x)=>a+x.c,0),tn=d.months.reduce((a,x)=>a+x.n,0),tr=d.months.reduce((a,x)=>a+x.net,0);
   document.getElementById("coPage").innerHTML=`<div class="flt noprint"><div class="seg">${ys.map(y=>`<button class="${y===costY?"on":""}" onclick="costY=${y};renderCost()">${y}</button>`).join("")}</div></div>
-  <div class="sum">${sumCard("تكلفة الشهر الحقيقية",money(tc/d.last)+" "+cur(),"متوسط كل الشقق")}${sumCard("تكلفة الليلة المحجوزة",money(tn?tc/tn:0)+" "+cur())}${sumCard("متوسط دخلك الصافي لليلة",money(tn?tr/tn:0)+" "+cur())}</div>
+  <div class="sum">${sumCard("تكلفة الشهر الحقيقية",money(tc/d.last)+" "+cur(),"متوسط كل الشقق")}${sumCard("تكلفة الليلة المحجوزة",money(tn?tc/tn:0)+" "+cur())}${sumCard("متوسط دخلك الصافي لليلة",money(tn?tr/tn:0)+" "+cur())}</div>${yearNote([costY])}
   <div class="st2">شقة بشقة</div><div class="rows scr"><div class="rw iv h"><span>الشقة</span><span>تكلفتها في الشهر</span><span>الليالي المحجوزة</span><span>تكلفة الليلة</span><span>دخلك الصافي لليلة</span><span>ربح الليلة</span></div>${d.units.map(u=>`<div class="rw iv"><b>${esc(u.name)}</b>${N(u.month)}<span>${u.nights}</span>${N(u.cost)}${N(u.rate)}${N(u.rate-u.cost,u.rate-u.cost<0?"dn":"up")}</div>`).join("")}</div>
   <p class="hint">«تكلفة الليلة» هي السعر الصافي الذي يغطي كل مصاريف الشقة، ومعها حصتها من الرواتب والمصاريف العامة. تنخفض كلما زادت الليالي المحجوزة. أما الليلة الإضافية في شقة فارغة فتكلفك المغادرة فقط: ${d.units.map(u=>"<bdi>"+esc(u.name)+"</bdi> نحو "+money(u.vary)).join("، ")}.</p>
   <div class="st2">شهراً بشهر</div><div class="rows scr"><div class="rw iv h"><span>الشهر</span><span>التكلفة الحقيقية</span><span>الليالي المحجوزة</span><span>تكلفة الليلة</span><span>الدخل الصافي</span><span>الفرق</span></div>${d.months.map(r=>`<div class="rw iv"><b>${MONTHS_AR[r.m]}</b>${N(r.c)}<span>${r.n}</span>${r.n?N(r.c/r.n):'<span class="m">بلا حجوزات</span>'}${N(r.net)}${N(r.net-r.c,r.net-r.c<0?"dn":"up")}</div>`).join("")}</div>`;
-  document.getElementById("sheet").innerHTML=sheetHead("Nightly Cost","تكلفة الليلة",`<div class="brow"><span class="blab">Year<span class="ar">السنة</span></span><span class="bval">${costY}</span></div>`)+`<hr class="rule"><div class="sect"><span>By Unit</span><span class="ar-in">شقة بشقة</span></div><div class="tbl"><table><thead><tr><th class="l">الشقة</th><th>تكلفة الشهر</th><th>الليالي</th><th>تكلفة الليلة</th><th>دخل الليلة الصافي</th></tr></thead><tbody>${d.units.map(u=>`<tr><td class="l">${esc(u.name)}</td><td>${money(u.month)}</td><td>${u.nights}</td><td class="net">${money(u.cost)}</td><td>${money(u.rate)}</td></tr>`).join("")}</tbody></table></div><div class="sect"><span>By Month</span><span class="ar-in">شهراً بشهر</span></div><div class="tbl"><table><thead><tr><th class="l">الشهر</th><th>التكلفة الحقيقية</th><th>الليالي</th><th>تكلفة الليلة</th><th>الدخل الصافي</th></tr></thead><tbody>${d.months.map(r=>`<tr><td class="l">${MONTHS_AR[r.m]}</td><td>${money(r.c)}</td><td>${r.n}</td><td class="net">${r.n?money(r.c/r.n):"—"}</td><td>${money(r.net)}</td></tr>`).join("")}</tbody></table></div>${sheetFoot()}`;fit();}
+  document.getElementById("sheet").innerHTML=sheetHead("Nightly Cost","تكلفة الليلة",`<div class="brow"><span class="blab">Year<span class="ar">السنة</span></span><span class="bval">${costY}</span></div>`)+`<hr class="rule">${yearNote([costY])}<div class="sect"><span>By Unit</span><span class="ar-in">شقة بشقة</span></div><div class="tbl"><table><thead><tr><th class="l">الشقة</th><th>تكلفة الشهر</th><th>الليالي</th><th>تكلفة الليلة</th><th>دخل الليلة الصافي</th></tr></thead><tbody>${d.units.map(u=>`<tr><td class="l">${esc(u.name)}</td><td>${money(u.month)}</td><td>${u.nights}</td><td class="net">${money(u.cost)}</td><td>${money(u.rate)}</td></tr>`).join("")}</tbody></table></div><div class="sect"><span>By Month</span><span class="ar-in">شهراً بشهر</span></div><div class="tbl"><table><thead><tr><th class="l">الشهر</th><th>التكلفة الحقيقية</th><th>الليالي</th><th>تكلفة الليلة</th><th>الدخل الصافي</th></tr></thead><tbody>${d.months.map(r=>`<tr><td class="l">${MONTHS_AR[r.m]}</td><td>${money(r.c)}</td><td>${r.n}</td><td class="net">${r.n?money(r.c/r.n):"—"}</td><td>${money(r.net)}</td></tr>`).join("")}</tbody></table></div>${sheetFoot()}`;fit();}
 
 /* ---------- INVESTMENT ---------- */
 let invY="all";
@@ -3011,14 +3018,14 @@ function openNewInvest(){openNewExpense();document.getElementById("eCat").value=
 function renderInvest(){const d=investData(),ys=d.years.filter(r=>r.cx||r.net),L=d.list.filter(x=>invY==="all"||x.date.slice(0,4)===invY),N=v=>`<span class="num ${v<0?"dn":""}">${money(v)}</span>`;
   const rec=u=>u.inv>0?(u.con>=u.inv?'<span class="pill okp">استُرد</span>':`<span class="num">${pct(Math.max(0,u.con)/u.inv*100)}</span>`):'<span class="m">لا استثمار</span>';
   document.getElementById("ivPage").innerHTML=`<div class="sum">${sumCard("مجموع الاستثمار",money(d.inv)+" "+cur())}${sumCard("الربح التشغيلي منذ البداية",money(d.profit)+" "+cur())}${sumCard("المتبقي بعد الاستثمار",money(d.profit-d.inv)+" "+cur())}</div>
-  <div class="st2">سنة بسنة</div><div class="rows scr"><div class="rw iv h"><span>السنة</span><span>الدخل الصافي</span><span>مصاريف التشغيل</span><span>الربح التشغيلي</span><span>الاستثمار</span><span>المتبقي</span></div>${ys.map(r=>`<div class="rw iv"><b>${r.y}</b>${N(r.net)}${N(r.op)}${N(r.profit)}${N(r.cx)}${N(r.profit-r.cx)}</div>`).join("")}</div>
+  <div class="st2">سنة بسنة</div><div class="rows scr"><div class="rw iv h"><span>السنة</span><span>الدخل الصافي</span><span>مصاريف التشغيل</span><span>الربح التشغيلي</span><span>الاستثمار</span><span>المتبقي</span></div>${ys.map(r=>`<div class="rw iv"><b>${r.y}</b>${N(r.net)}${N(r.op)}${N(r.profit)}${N(r.cx)}${N(r.profit-r.cx)}</div>`).join("")}</div>${yearNote(ys.map(r=>r.y))}
   <div class="st2">شقة بشقة، منذ البداية</div><div class="rows scr"><div class="rw iv h"><span>الشقة</span><span>الدخل الصافي</span><span>مصاريفها المباشرة</span><span>مساهمتها</span><span>الاستثمار فيها</span><span>ما استُرد منه</span></div>${d.units.map(u=>`<div class="rw iv"><b>${esc(u.name)}</b>${N(u.net)}${N(u.dir)}${N(u.con)}${N(u.inv)}<span>${rec(u)}</span></div>`).join("")}<div class="rw iv"><b>مشترك</b><span class="m"></span>${N(d.general)}<span class="m"></span>${N(d.shared)}<span class="m"></span></div></div>
   <p class="hint">«مشترك» هو ما لم يُسجَّل على شقة بعينها، مثل الرواتب والنقل وتجهيز المخزن. والأرقام تشمل ما سُجّل في البرنامج فقط، فلا تدخل فيها كلفة الشراء أو التأثيث التي لم تُسجَّل.</p>
   <div class="st2"><span>البنود</span><span class="sp"></span><span class="flt" style="margin:0"><select onchange="invY=this.value;renderInvest()" aria-label="السنة"><option value="all">كل السنوات</option>${[...new Set(d.list.map(x=>x.date.slice(0,4)))].map(y=>`<option ${y===invY?"selected":""}>${y}</option>`).join("")}</select></span></div>
   <div class="rows">${L.length?L.map(e=>`<div class="rw cm k" onclick="openExpense('${e.id}')"><span class="c2 m">${dAr(e.date)}</span><span class="c1 el">${esc(e.desc||e.cat)}</span><span class="cn num">${money(e.amount)}</span><span class="bal m">${esc(e.unit)}</span><span></span></div>`).join(""):'<div class="empty">لا بنود</div>'}</div>`;
   const M=v=>money(v)+" "+CUR();
   document.getElementById("sheet").innerHTML=sheetHead("Investment","الاستثمار والتأسيس",`<div class="brow"><span class="blab">Invested<span class="ar">الاستثمار</span></span><span class="bval">${M(d.inv)}</span></div><div class="brow"><span class="blab">As of<span class="ar">بتاريخ</span></span><span class="bval">${dAr(todayIso())}</span></div>`)+`<hr class="rule">
-  <div class="sect"><span>By Year</span><span class="ar-in">سنة بسنة</span></div><div class="tbl"><table><thead><tr><th class="l">السنة</th><th>الدخل الصافي</th><th>مصاريف التشغيل</th><th>الربح التشغيلي</th><th>الاستثمار</th><th>المتبقي</th></tr></thead><tbody>${ys.map(r=>`<tr><td class="l">${r.y}</td><td>${money(r.net)}</td><td>${money(r.op)}</td><td class="net">${money(r.profit)}</td><td>${money(r.cx)}</td><td class="net">${money(r.profit-r.cx)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="sect"><span>By Year</span><span class="ar-in">سنة بسنة</span></div><div class="tbl"><table><thead><tr><th class="l">السنة</th><th>الدخل الصافي</th><th>مصاريف التشغيل</th><th>الربح التشغيلي</th><th>الاستثمار</th><th>المتبقي</th></tr></thead><tbody>${ys.map(r=>`<tr><td class="l">${r.y}</td><td>${money(r.net)}</td><td>${money(r.op)}</td><td class="net">${money(r.profit)}</td><td>${money(r.cx)}</td><td class="net">${money(r.profit-r.cx)}</td></tr>`).join("")}</tbody></table></div>${yearNote(ys.map(r=>r.y))}
   <div class="sect"><span>By Unit</span><span class="ar-in">شقة بشقة</span></div><div class="tbl"><table><thead><tr><th class="l">الشقة</th><th>الدخل الصافي</th><th>مصاريفها المباشرة</th><th>مساهمتها</th><th>الاستثمار</th></tr></thead><tbody>${d.units.map(u=>`<tr><td class="l">${esc(u.name)}</td><td>${money(u.net)}</td><td>${money(u.dir)}</td><td class="net">${money(u.con)}</td><td>${money(u.inv)}</td></tr>`).join("")}<tr><td class="l">مشترك</td><td></td><td>${money(d.general)}</td><td></td><td>${money(d.shared)}</td></tr></tbody></table></div>
   <div class="sect"><span>Items</span><span class="ar-in">البنود</span></div><div class="tbl"><table><tbody>${L.map(e=>`<tr><td class="l">${fmtDMY(e.date)}</td><td class="l">${esc(e.unit)}</td><td class="l" style="white-space:normal">${esc(e.desc||e.cat)}</td><td class="net">${M(e.amount)}</td></tr>`).join("")}</tbody></table></div>${sheetFoot()}`;fit();}
 
@@ -3146,7 +3153,7 @@ function renderExpAn(){
   const kpis=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)">${kp(money(total)+'<span class="c"> '+CUR()+'</span>',"Operating Costs","مصاريف التشغيل")}${kp(money(total/months)+'<span class="c"> '+CUR()+'</span>',"Monthly Avg","المتوسط الشهري")}${kp(rev.gross>0&&uv!=="عام"?pct(total/rev.gross*100):"—","% of Revenue","نسبة التشغيل من الدخل")}${kp(rev.nights>0&&uv!=="عام"?money(total/rev.nights)+'<span class="c"> '+CUR()+'</span>':"—","Cost / Night","التكلفة لكل ليلة محجوزة")}</div>`;
   const cmp=yv!=="all"&&ptotal>0?`<div class="brow"><span class="blab">vs ${+yv-1}<span class="ar">مقارنة بالسنة السابقة</span></span><span class="bval">${_delta(total,ptotal)}</span></div>`:"";
   document.getElementById("sheet").innerHTML=sheetHead("Expense Analysis","تحليل المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${periodAr}<span class="ar">${esc(scopeAr)}</span></span></div>${cmp}`)
-   +`<hr class="rule">${kpis}`
+   +`<hr class="rule">${kpis}${yearNote(yv==="all"?yearsInData():[+yv-1,yv])}`
    +(L.length?`
    ${trendRows?`<div class="sect"><span>Trend</span><span class="ar-in">الاتجاه ${trendTitle}</span></div>${chart}<div class="tbl"><table><thead><tr><th class="l">Period<span class="ar">الفترة</span></th><th>Entries<span class="ar">العدد</span></th><th>Expenses<span class="ar">المصاريف</span></th><th>Revenue<span class="ar">الدخل الإجمالي</span></th><th>% Rev<span class="ar">النسبة</span></th><th>Change<span class="ar">التغيّر</span></th></tr></thead><tbody>${trendRows}</tbody></table></div>`:""}
    <div class="sect"><span>By Group</span><span class="ar-in">حسب المجموعة</span></div><div class="tbl"><table><thead><tr><th class="l">Group<span class="ar">المجموعة</span></th><th>Amount<span class="ar">المبلغ</span></th><th>Share<span class="ar">الحصة</span></th><th>Entries<span class="ar">العدد</span></th>${yv!=="all"?`<th>${+yv-1}<span class="ar">السنة السابقة</span></th><th>Δ<span class="ar">التغيّر</span></th>`:""}</tr></thead><tbody>${grpRows}</tbody></table></div>
