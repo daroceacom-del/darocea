@@ -1093,7 +1093,7 @@ function renderRep(){
   if(repType==="daily"){renderRepDaily();fit();return;}
   if(repType==="monthly"){const ym=val("repMonth");if(ym){D.month=ym;save();}}
   const r=repRange();const {agg}=aggRange(r.s,r.e);document.getElementById("sheet").innerHTML=occSheet("Occupancy Report","تقرير الإشغال",r.pe,r.pa,agg,r.s,r.e);fit();}
-function renderExpRange(s,e,pe,pa){const list=acctExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=s&&d<e;}).sort((a,b)=>a.date<b.date?-1:1);let total=0;const byCat={};list.forEach(x=>{total+=Number(x.amount)||0;byCat[x.cat]=(byCat[x.cat]||0)+(Number(x.amount)||0);});
+function renderExpRange(s,e,pe,pa){const list=cashExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=s&&d<e;}).sort((a,b)=>a.date<b.date?-1:1);let total=0;const byCat={};list.forEach(x=>{total+=Number(x.amount)||0;byCat[x.cat]=(byCat[x.cat]||0)+(Number(x.amount)||0);});
   const rows=list.map(x=>`<tr><td class="l">${fmtShort(x.date)}</td><td class="l">${esc(x.unit)}</td><td class="l">${esc(x.cat)}</td><td class="l" style="color:var(--muted)">${esc(x.desc||"")}</td><td class="net">${money(x.amount)} ${CUR()}</td></tr>`).join("");
   const catRows=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k=>`<tr><td class="l">${esc(k)}</td><td class="net">${money(byCat[k])} ${CUR()}</td></tr>`).join("");
   document.getElementById("sheet").innerHTML=sheetHead("Expenses Report","تقرير المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${pe}<span class="ar">${pa}</span></span></div><div class="brow"><span class="blab">Total<span class="ar">الإجمالي</span></span><span class="bval">${money(total)} ${CUR()}</span></div>${(()=>{const cx=sumAmt(list.filter(isCapex));return cx?`<div class="brow"><span class="blab">Operating<span class="ar">تشغيل</span></span><span class="bval">${money(total-cx)} ${CUR()}</span></div><div class="brow"><span class="blab">Investment<span class="ar">استثمار</span></span><span class="bval">${money(cx)} ${CUR()}</span></div>`:"";})()}`)
@@ -1111,7 +1111,7 @@ function renderRepDaily(){const iso=val("repDate")||todayIso();const dd=pIso(iso
    <div class="sect"><span>Units status</span><span class="ar-in">حالة الشقق</span></div>
    <div class="tbl"><table><thead><tr><th class="l">Unit<span class="ar">الشقة</span></th><th>Status<span class="ar">الحالة</span></th><th class="l">Guest<span class="ar">الضيف</span></th><th class="l">Channel<span class="ar">القناة</span></th><th>Checkout<span class="ar">المغادرة</span></th></tr></thead><tbody>${rows}</tbody></table></div>${sheetFoot()}`;}
 function exportRepCSV(){let csv="",name="";const r=repRange();
-  if(repSubject==="expenses"){const list=acctExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,expenses\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nDate,Unit,Category,Description,Amount\n";list.forEach(x=>{csv+=[x.date,x.unit,x.cat,String(x.desc||"").replace(/,/g,";"),x.amount].join(",")+"\n";});name="Expenses";}
+  if(repSubject==="expenses"){const list=cashExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,expenses\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nDate,Unit,Category,Description,Amount\n";list.forEach(x=>{csv+=[x.date,x.unit,x.cat,String(x.desc||"").replace(/,/g,";"),x.amount].join(",")+"\n";});name="Expenses";}
   else if(repSubject==="maintenance"){const list=D.maintenance.filter(x=>{const d=pIso(x.date);return d&&d>=r.s&&d<r.e;});csv="Type,maintenance\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nDate,Unit,Issue,Priority,Status,Cost\n";list.forEach(x=>{csv+=[x.date,x.unit,String(x.issue||"").replace(/,/g,";"),x.priority,x.status,x.cost||0].join(",")+"\n";});name="Maintenance";}
   else if(repType==="daily"){const iso=val("repDate")||todayIso();const dd=pIso(iso);csv="Type,daily\nDate,"+iso+"\nUnit,Status,Guest,Channel,Checkout\n";D.units.forEach(u=>{const b=D.bookings.find(x=>x.unit===u.name&&statusOf(x)!=="cancelled"&&pIso(x.ci)<=dd&&dd<pIso(x.co));csv+=[u.name,(b?"Booked":"Available"),(b?b.guest:""),(b?b.channel:""),(b?b.co:"")].join(",")+"\n";});name="Daily";}
   else{const {agg}=aggRange(r.s,r.e);csv="Type,occupancy\nRange,"+r.pe.replace(/[\u2066\u2069]/g,"")+"\nCurrency,"+CUR()+"\nUnit,Booked,Available,Gross,Net\n";agg.forEach(a=>{csv+=[a.name,a.booked,a.available,Math.round(a.gross||0),Math.round(a.income)].join(",")+"\n";});name="Occupancy";}
@@ -1309,7 +1309,7 @@ function renderMtSheet(){mtFillYears();const filter=val("mFilter");const fm=(doc
 }
 
 function weekBounds(){const s=mondayOf(new Date());const e=new Date(s);e.setDate(e.getDate()+7);const last=new Date(e);last.setDate(last.getDate()-1);const pe=`${pad2(s.getDate())} ${M3[s.getMonth()]} – ${pad2(last.getDate())} ${M3[last.getMonth()]} ${last.getFullYear()}`;const pa=`${fmtAr(isoOf(s))} — ${fmtAr(isoOf(last))}`;return {s,e,last,pe,pa};}
-function renderExpWeek(){const {s,e,pe,pa}=weekBounds();const list=acctExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=s&&d<e;}).sort((a,b)=>a.date<b.date?-1:1);let total=0;const byCat={};list.forEach(x=>{total+=Number(x.amount)||0;byCat[x.cat]=(byCat[x.cat]||0)+(Number(x.amount)||0);});
+function renderExpWeek(){const {s,e,pe,pa}=weekBounds();const list=cashExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=s&&d<e;}).sort((a,b)=>a.date<b.date?-1:1);let total=0;const byCat={};list.forEach(x=>{total+=Number(x.amount)||0;byCat[x.cat]=(byCat[x.cat]||0)+(Number(x.amount)||0);});
   const rows=list.map(x=>`<tr><td class="l">${fmtShort(x.date)}</td><td class="l">${esc(x.unit)}</td><td class="l">${esc(x.cat)}</td><td class="l" style="color:var(--muted)">${esc(x.desc||"")}</td><td class="net">${money(x.amount)} ${CUR()}</td></tr>`).join("");
   const catRows=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k=>`<tr><td class="l">${esc(k)}</td><td class="net">${money(byCat[k])} ${CUR()}</td></tr>`).join("");
   document.getElementById("sheet").innerHTML=sheetHead("Weekly Expenses","مصاريف الأسبوع",`<div class="brow"><span class="blab">Week<span class="ar">الأسبوع</span></span><span class="bval">${pe}<span class="ar">${pa}</span></span></div><div class="brow"><span class="blab">Total<span class="ar">المجموع</span></span><span class="bval">${money(total)} ${CUR()}</span></div>`)
@@ -2341,6 +2341,8 @@ function isCapex(e){return catGroup(e.cat)===CAPEX_G;}
 function opExpenses(){return acctExpenses().filter(e=>!isCapex(e));}
 function capexExpenses(){return acctExpenses().filter(isCapex);}
 function sumAmt(a){return a.reduce((s,e)=>s+(Number(e.amount)||0),0);}
+/* cashExpenses(): every expense on its real date (ledger, reports, home, treasury).
+   acctExpenses(): the same money spread over the months it covers (analysis and nightly cost only). */
 function acctExpenses(){
   const out=maintExpenses();
   D.expenses.forEach(e=>{
@@ -2679,6 +2681,7 @@ const IC={
  contract:'<path d="M5 3h10v18H5z"/><path d="M8 8h4M8 12h4"/><path d="M20 7l-6 9-1 3 2.500-1.800 6-9z"/>',
  showcase:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.500-2 6 0M15 10h3M15 14h3"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ cost:'<path d="M20 14.500A8 8 0 1 1 9.500 4a6.500 6.500 0 0 0 10.500 10.500z"/>',
  invest:'<path d="M4 20h16M6 20v-6h3v6M11 20V10h3v10M16 20V5h3v15"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
  edit:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
@@ -2687,7 +2690,7 @@ const IC={
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||""}</svg>`;
 const NAVG=[["",[["home","الرئيسية"],["calendar","التقويم"],["bookings","الحجوزات"],["expenses","المصاريف"],["cash","الخزينة"],["maintenance","الصيانة"]]],
- ["التقارير والتحليل",[["reports","التقارير"],["analytics","تحليل الأداء"],["expan","تحليل المصاريف"],["recur","المصاريف الشهرية"],["invest","الاستثمار"],["insights","التنبيهات"]]],
+ ["التقارير والتحليل",[["reports","التقارير"],["analytics","تحليل الأداء"],["expan","تحليل المصاريف"],["recur","المصاريف الشهرية"],["cost","تكلفة الليلة"],["invest","الاستثمار"],["insights","التنبيهات"]]],
  ["الشقق والضيوف",[["units","الشقق"],["invoices","الفواتير"],["contract","عقد الكراء"],["showcase","بطاقة الضيف"]]],
  ["",[["check","فحص البيانات"],["settings","الإعدادات"]]]];
 function navBadges(){const u=D.expenses.filter(e=>!e.paid).length,m=(D.maintenance||[]).filter(x=>x.status!=="done").length;let k=0;try{k=dataChecks().filter(x=>x.lvl===1).length;}catch(e){}return {expenses:u,maintenance:m,check:k};}
@@ -2728,7 +2731,7 @@ function periodStats(y,mm){let net=0,nights=0,cap=0,exp=0,capex=0;const ms=mm==n
   ms.forEach(k=>cap+=D.units.length*dim(y,k));
   D.bookings.forEach(b=>{if(statusOf(b)==="cancelled")return;ms.forEach(k=>{const n=nightsInMonth(b,y,k);if(n>0){const c=calc(b);net+=c.n>0?c.net*n/c.n:0;nights+=n;}});});
   const pre=mm==null?String(y)+"-":y+"-"+pad2(mm+1);
-  acctExpenses().forEach(e=>{if((e.date||"").indexOf(pre)===0){if(isCapex(e))capex+=Number(e.amount)||0;else exp+=Number(e.amount)||0;}});
+  cashExpenses().forEach(e=>{if((e.date||"").indexOf(pre)===0){if(isCapex(e))capex+=Number(e.amount)||0;else exp+=Number(e.amount)||0;}});
   return {net,nights,exp,capex,profit:net-exp,occ:cap?nights/cap*100:0};}
 function homeMonthStep(d){const p=D.month.split("-").map(Number);const x=homeScope==="year"?new Date(p[0]+d,p[1]-1,1):new Date(p[0],p[1]-1+d,1);D.month=x.getFullYear()+"-"+pad2(x.getMonth()+1);setView("home");}
 function unitToday(u){const t=todayIso(),bs=D.bookings.filter(b=>b.unit===u.name&&statusOf(b)!=="cancelled");
@@ -2833,7 +2836,7 @@ DRAWERS.expenses=()=>drawerHtml("expTitle","مصروف جديد",`
   <div class="field"><label for="eDesc">البيان</label><input id="eDesc" placeholder="وصف قصير"></div><div class="hint" id="eMeterHint" style="display:none"></div>
   <div class="row2"><div class="field"><label for="ePaid">الحالة</label><select id="ePaid" onchange="togglePaidDate()"><option value="1">مسدّد</option><option value="0">غير مسدّد</option></select></div><div class="field" id="ePaidDateWrap"><label for="ePaidDate">تاريخ السداد</label><input id="ePaidDate" type="date"></div></div>
   <details id="dExp"><summary>خيارات إضافية</summary><div><div class="row2"><div class="field"><label for="eMethod">طريقة الدفع</label><select id="eMethod" onchange="updEAcct()">${EMETHOD.map(c=>`<option>${c}</option>`).join("")}</select></div><div class="field"><label for="eAcct">يُخصم من</label><input id="eAcct" readonly></div></div>
-  <div class="row2"><div class="field"><label for="eSpread">توزيع على عدد أشهر</label><input id="eSpread" type="number" min="2" max="60" placeholder="مثال: 12"></div><div class="field"><label for="eSpreadFrom">ابتداءً من شهر</label><input id="eSpreadFrom" type="month"></div></div></div></details>`,
+  <div class="row2"><div class="field"><label for="eSpread">أشهر التوزيع (للتحليل فقط)</label><input id="eSpread" type="number" min="2" max="60" placeholder="مثال: 12"></div><div class="field"><label for="eSpreadFrom">ابتداءً من شهر</label><input id="eSpreadFrom" type="month"></div></div><p class="hint">مثل السنديك السنوي. يبقى المصروف كاملاً بتاريخه في السجل والخزينة، ويُقسّم في التحليل وتكلفة الليلة فقط.</p></div></details>`,
   `<button class="b1" id="expSave" onclick="saveExp()">سجّل المصروف</button><button class="b2" id="expMore" onclick="saveExpMore()">حفظ وإضافة آخر</button><button class="b2" id="expCancel" style="display:none" onclick="newExp();closeDrawer()">إلغاء</button><button class="ib del ed-only" onclick="const i=editingExp;closeDrawer();delExp(i)" aria-label="حذف المصروف" title="حذف">${ic("trash")}</button>`);
 function capHint(){const h=document.getElementById("eCapHint");if(h)h.style.display=catGroup(val("eCat"))===CAPEX_G?"":"none";}
 function catChips(){capHint();const el=document.getElementById("eChips");if(!el)return;const n={},from=addDays(todayIso(),-180);D.expenses.forEach(e=>{if(!e.auto&&e.date>=from)n[e.cat]=(n[e.cat]||0)+1;});
@@ -2843,7 +2846,7 @@ function openNewExpense(){if(CURRENT!=="expenses")setView("expenses");if(editing
 function openExpense(id){if(READONLY)return;if(String(id)[0]==="m"){setView("maintenance");editMt(+String(id).slice(1));return;}if(CURRENT!=="expenses")setView("expenses");editExp(+id);}
 function expQuick(s){exState=s;exLimit=80;renderExpSheet();}
 function expFiltered(r){const u=val("exUnit"),c=val("exCat"),q=arN(val("exQ"));
-  const src=exState==="due"?D.expenses.filter(e=>!e.paid):acctExpenses().filter(e=>{const d=pIso(e.date);return d&&d>=r.s&&d<r.e;});
+  const src=exState==="due"?D.expenses.filter(e=>!e.paid):cashExpenses().filter(e=>{const d=pIso(e.date);return d&&d>=r.s&&d<r.e;});
   return src.filter(e=>(!u||e.unit===u)&&(!c||e.cat===c)&&(!q||arN([e.desc,e.cat,e.unit,e.amount].join(" ")).includes(q))).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);}
 function renderExpList(list,total){const due=D.expenses.filter(e=>!e.paid),db=document.getElementById("exDue");
   db.textContent="غير المسدّدة"+(due.length?" ("+due.length+")":"");db.className=exState==="due"?"b1":"b2";
@@ -2945,9 +2948,26 @@ function delCount(id){withUndo("حُذف الجرد",()=>{D.cashCounts=D.cashCou
 function lastCountHtml(){const l=(D.cashCounts||[]).slice().sort((a,b)=>a.date<b.date||(a.date===b.date&&a.id<b.id)?1:-1).slice(0,3);if(!l.length)return "";
   return `<div class="st2">آخر جرد للكاش</div><div class="rows">${l.map(x=>{const d=x.amount-x.system;return `<div class="rw cm"><span class="c2 m">${dAr(x.date)}</span><span class="c1 el">عددتِ ${money(x.amount)}، وفي البرنامج ${money(x.system)}${x.note?"، "+esc(x.note):""}</span><span class="cn">${Math.abs(d)<1?'<span class="pill okp">مطابق</span>':`<span class="num ${d>0?"up":"dn"}">${d>0?"+":"−"}${money(Math.abs(d))}</span>`}</span><span class="bal"></span><span class="act"><button class="ib del ro-hide" onclick="delCount(${x.id})" aria-label="حذف الجرد" title="حذف">${ic("trash")}</button></span></div>`;}).join("")}</div>`;}
 
+/* ---------- TRUE COST: yearly bills spread over their months ---------- */
+let costY=null;const VAR_CATS=["تنظيف","غسيل","تشغيل","تصريح السلطات"];
+function costData(y){const now=todayIso(),last=y===+now.slice(0,4)?+now.slice(5,7):12,s=new Date(y,0,1,12),e=new Date(y,last,1,12),lim=y+"-"+pad2(last)+"-31";
+  const ex=opExpenses().filter(x=>x.date>=y+"-01-01"&&x.date<=lim),names=D.units.map(u=>u.name),gen=sumAmt(ex.filter(x=>!names.includes(x.unit)))/names.length;
+  const units=D.units.map(u=>{const r=unitRangeStats(u.name,s,e),own=ex.filter(x=>x.unit===u.name),v=sumAmt(own.filter(x=>VAR_CATS.includes(x.cat))),c=sumAmt(own)+gen;return {name:u.name,month:c/last,nights:r.nights,cost:r.nights?c/r.nights:0,vary:r.nights?v/r.nights:0,rate:r.nights?r.net/r.nights:0};});
+  const months=[];for(let m=0;m<last;m++){const k=y+"-"+pad2(m+1),c=sumAmt(ex.filter(x=>x.date.slice(0,7)===k)),r=rangeStats(new Date(y,m,1,12),new Date(y,m+1,1,12));months.push({m,c,n:r.nights,net:r.net});}
+  return {units,months,last};}
+VIEWS.cost=function(){return pgFrame("تكلفة الليلة","لتحديد السعر: الفواتير السنوية مثل السنديك مقسومة هنا على أشهرها","",`<div class="pg-list" id="coPage"></div>`);};
+AFTER.cost=function(){renderCost();};
+function renderCost(){const ys=yearsInData().filter(y=>y<=new Date().getFullYear());if(costY===null||!ys.includes(costY))costY=ys[ys.length-1];const d=costData(costY),N=(v,c)=>`<span class="num ${c||""}">${money(v)}</span>`,tc=d.months.reduce((a,x)=>a+x.c,0),tn=d.months.reduce((a,x)=>a+x.n,0),tr=d.months.reduce((a,x)=>a+x.net,0);
+  document.getElementById("coPage").innerHTML=`<div class="flt noprint"><div class="seg">${ys.map(y=>`<button class="${y===costY?"on":""}" onclick="costY=${y};renderCost()">${y}</button>`).join("")}</div></div>
+  <div class="sum">${sumCard("تكلفة الشهر الحقيقية",money(tc/d.last)+" "+cur(),"متوسط كل الشقق")}${sumCard("تكلفة الليلة المحجوزة",money(tn?tc/tn:0)+" "+cur())}${sumCard("متوسط دخلك الصافي لليلة",money(tn?tr/tn:0)+" "+cur())}</div>
+  <div class="st2">شقة بشقة</div><div class="rows scr"><div class="rw iv h"><span>الشقة</span><span>تكلفتها في الشهر</span><span>الليالي المحجوزة</span><span>تكلفة الليلة</span><span>دخلك الصافي لليلة</span><span>ربح الليلة</span></div>${d.units.map(u=>`<div class="rw iv"><b>${esc(u.name)}</b>${N(u.month)}<span>${u.nights}</span>${N(u.cost)}${N(u.rate)}${N(u.rate-u.cost,u.rate-u.cost<0?"dn":"up")}</div>`).join("")}</div>
+  <p class="hint">«تكلفة الليلة» هي السعر الصافي الذي يغطي كل مصاريف الشقة، ومعها حصتها من الرواتب والمصاريف العامة. تنخفض كلما زادت الليالي المحجوزة. أما الليلة الإضافية في شقة فارغة فتكلفك المغادرة فقط: ${d.units.map(u=>"<bdi>"+esc(u.name)+"</bdi> نحو "+money(u.vary)).join("، ")}.</p>
+  <div class="st2">شهراً بشهر</div><div class="rows scr"><div class="rw iv h"><span>الشهر</span><span>التكلفة الحقيقية</span><span>الليالي المحجوزة</span><span>تكلفة الليلة</span><span>الدخل الصافي</span><span>الفرق</span></div>${d.months.map(r=>`<div class="rw iv"><b>${MONTHS_AR[r.m]}</b>${N(r.c)}<span>${r.n}</span>${r.n?N(r.c/r.n):'<span class="m">بلا حجوزات</span>'}${N(r.net)}${N(r.net-r.c,r.net-r.c<0?"dn":"up")}</div>`).join("")}</div>`;
+  document.getElementById("sheet").innerHTML=sheetHead("Nightly Cost","تكلفة الليلة",`<div class="brow"><span class="blab">Year<span class="ar">السنة</span></span><span class="bval">${costY}</span></div>`)+`<hr class="rule"><div class="sect"><span>By Unit</span><span class="ar-in">شقة بشقة</span></div><div class="tbl"><table><thead><tr><th class="l">الشقة</th><th>تكلفة الشهر</th><th>الليالي</th><th>تكلفة الليلة</th><th>دخل الليلة الصافي</th></tr></thead><tbody>${d.units.map(u=>`<tr><td class="l">${esc(u.name)}</td><td>${money(u.month)}</td><td>${u.nights}</td><td class="net">${money(u.cost)}</td><td>${money(u.rate)}</td></tr>`).join("")}</tbody></table></div><div class="sect"><span>By Month</span><span class="ar-in">شهراً بشهر</span></div><div class="tbl"><table><thead><tr><th class="l">الشهر</th><th>التكلفة الحقيقية</th><th>الليالي</th><th>تكلفة الليلة</th><th>الدخل الصافي</th></tr></thead><tbody>${d.months.map(r=>`<tr><td class="l">${MONTHS_AR[r.m]}</td><td>${money(r.c)}</td><td>${r.n}</td><td class="net">${r.n?money(r.c/r.n):"—"}</td><td>${money(r.net)}</td></tr>`).join("")}</tbody></table></div>${sheetFoot()}`;fit();}
+
 /* ---------- INVESTMENT ---------- */
 let invY="all";
-function investData(){const t=todayIso(),ys=yearsInData(),s=new Date(ys[0],0,1,12),e=pIso(addDays(t,1)),op=opExpenses().filter(x=>x.date<=t),cx=capexExpenses().filter(x=>x.date<=t);
+function investData(){const t=todayIso(),ys=yearsInData(),s=new Date(ys[0],0,1,12),e=pIso(addDays(t,1)),op=cashExpenses().filter(x=>!isCapex(x)&&x.date<=t),cx=cashExpenses().filter(x=>isCapex(x)&&x.date<=t);
   const known=new Set(D.units.map(u=>u.name));
   const units=D.units.map(u=>{const r=unitRangeStats(u.name,s,e),inv=sumAmt(cx.filter(x=>x.unit===u.name)),dir=sumAmt(op.filter(x=>x.unit===u.name));return {name:u.name,inv,net:r.net,dir,con:r.net-dir};});
   const shared=cx.filter(x=>!known.has(x.unit)),gen=op.filter(x=>!known.has(x.unit));
