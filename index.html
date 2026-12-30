@@ -684,6 +684,16 @@ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Pr
     .pg-sheet{display:block!important;padding:0!important;}
     .sheet{margin:0!important;}
   }
+  .rw.iv{grid-template-columns:minmax(90px,1fr) repeat(5,minmax(90px,1fr));}
+  .rows.scr .rw.iv{min-width:0;}
+  .ck{background:#fff;border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden;}
+  .ckh{display:flex;align-items:center;gap:12px;padding:14px 16px;}.ckh>div{flex:1;min-width:0;}
+  .ckh .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}.ckh b{display:block;font-size:15px;color:var(--navy);}.ckh small{font-size:12.5px;color:var(--muted);line-height:1.6;}
+  .cki{display:flex;align-items:center;gap:12px;width:100%;border:0;border-top:1px solid var(--line);background:none;padding:11px 38px 11px 16px;font-size:13.5px;text-align:start;cursor:pointer;color:var(--text);line-height:1.6;min-height:44px;}
+  .cki:hover{background:var(--gray);}.cki span:first-child{flex:1;min-width:0;}.cki .go{color:var(--gold-text);font-weight:700;font-size:13px;white-space:nowrap;}
+  .ck details summary{border-top:1px solid var(--line);padding:12px 38px 12px 16px;font-size:13px;font-weight:700;color:var(--navy);cursor:pointer;}
+  @media (max-width:760px){.rows.scr .rw.iv{min-width:620px;}.ckh{flex-wrap:wrap;}.cki{padding-inline-start:16px;}}
+  .sum b{white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -748,7 +758,7 @@ let CH={"Airbnb":{fee:15.5,vat:20,acct:"bank"},"Booking.com":{fee:15,vat:20,acct
 const DISC={none:0,weekly:10,monthly:30,early:20};
 const DTLABEL={none:"بدون",weekly:"أسبوعي",monthly:"شهري",early:"مبكر",custom:"مخصّص"};
 const STLABEL={upcoming:["Upcoming","قادم"],inhouse:["In-house","مستمر"],completed:["Completed","منتهي"],cancelled:["Cancelled","ملغى"]};
-const CATGROUPS=[["تشغيل الشقق",["تنظيف","غسيل","مستلزمات","تشغيل"]],["المرافق والاشتراكات",["ماء وكهرباء","اشتراكات"]],["العقار",["سنديك","صيانة"]],["الموظفون",["رواتب","نقل"]],["التسويق والرسوم",["تسويق","رسوم بنكية","تصريح السلطات"]],["إدارية وقانونية",["مصاريف قانونية","تأمين","ضرائب","محاسبة"]],["التجهيزات (تأسيس)",["تجهيزات"]],["أخرى",["أخرى"]]];
+const CATGROUPS=[["تشغيل الشقق",["تنظيف","غسيل","مستلزمات","تشغيل"]],["المرافق والاشتراكات",["ماء وكهرباء","اشتراكات"]],["العقار",["سنديك","صيانة"]],["الموظفون",["رواتب","نقل"]],["التسويق والرسوم",["تسويق","رسوم بنكية","تصريح السلطات"]],["إدارية وقانونية",["مصاريف قانونية","تأمين","ضرائب","محاسبة"]],["استثمار وتأسيس",["تجهيزات"]],["أخرى",["أخرى"]]];
 const ECAT=[].concat.apply([],CATGROUPS.map(g=>g[1]));
 const CATRENAME={"رسوم":"رسوم بنكية"};
 function catGroup(c){for(const g of CATGROUPS){if(g[1].indexOf(c)>=0)return g[0];}return "أخرى";}
@@ -814,7 +824,7 @@ function defaultData(){
 }
 let READONLY=false;
 function load(){try{if(READONLY&&typeof SNAPSHOT_DATA!=="undefined"){D=JSON.parse(JSON.stringify(SNAPSHOT_DATA));}else{const raw=localStorage.getItem(LSKEY);if(raw){D=JSON.parse(raw);}}}catch(e){}migrate();}
-function migrate(){if(!D||!D.units||!D.bookings)D=defaultData();if(!D.expenses)D.expenses=[];D.expenses.forEach(e=>{if(CATRENAME[e.cat])e.cat=CATRENAME[e.cat];});if(D.autoExp&&D.autoExp.monthly)D.autoExp.monthly.forEach(it=>{if(CATRENAME[it.cat])it.cat=CATRENAME[it.cat];});if(D.expenseDefaults)Object.keys(CATRENAME).forEach(k=>{if(D.expenseDefaults[k]!==undefined&&D.expenseDefaults[CATRENAME[k]]===undefined){D.expenseDefaults[CATRENAME[k]]=D.expenseDefaults[k];delete D.expenseDefaults[k];}});if(!D.maintenance)D.maintenance=[];if(!D.gseq)D.gseq=1010;if(!D.channels)D.channels=JSON.parse(JSON.stringify(CH));CH=D.channels;Object.keys(CH).forEach(k=>{if(!CH[k].acct)CH[k].acct=(k==="Direct")?"cash":"bank";});D.units.forEach(u=>{if(!Array.isArray(u.photos))u.photos=u.photo?[u.photo]:[];u.photos=u.photos.map(p=>typeof p==="string"?{src:p,cat:"other"}:p);if(u.descFr==null)u.descFr="";if(!u.show)u.show={price:u.rate,disc:0,promoAr:"عرض خاص",promoEn:"Special offer",promoFr:"Offre spéciale"};});if(!D.auth)D.auth={enabled:false,hash:"",username:""};if(D.auth.username===undefined)D.auth.username="";D.units.forEach(u=>{if(u.liveDate===undefined)u.liveDate="";if(u.waterMeter===undefined)u.waterMeter="";if(u.elecMeter===undefined)u.elecMeter="";});if(!D.biz)D.biz={nameAr:"دار أوشيا",brandEn:"Dar Ocea",tagline:"نظام التسيير · Suite",subEn:"Seafront Residence · Tangier",subAr:"إقامة واجهة البحر · طنجة",phone:"+212 667 973 574",locEn:"Ghandouri, Tangier, Morocco",locAr:"حي الغندوري، طنجة، المغرب",owner:"حنان الجعادي (Hanan El Jaadi)",place:"دار أوشيا · حي الغندوري، طنجة",navy:"#0F3557",gold:"#C9A227"};D.bookings.forEach(b=>{if(!Array.isArray(b.extras))b.extras=[];if(b.guestId===undefined)b.guestId="";if(b.passport===undefined)b.passport="";if(b.phone===undefined)b.phone="";if(b.guestCount===undefined)b.guestCount="";if(b.nationality===undefined)b.nationality="";});D.expenses.forEach(e=>{if(e.paid===undefined)e.paid=true;if(!e.paidDate)e.paidDate=e.date;if(!e.method)e.method="نقداً";});if(!D.cashSettings)D.cashSettings={openingDate:(new Date().getFullYear())+"-01-01",openingCash:0,openingBank:0,minCash:0};if(D.cashSettings.minCash===undefined)D.cashSettings.minCash=D.cashSettings.openingCash||0;if(!D.cashTransfers)D.cashTransfers=[];if(!D.expenseDefaults)D.expenseDefaults={"رواتب":4500,"إنترنت":500,"هاتف":59,"تنظيف":200,"تشغيل":200};if(!D.mtLeakFixed){D.maintenance.forEach(m=>{if(mtIsLeak(m.issue)&&m.priority!=="high")m.priority="high";});D.mtLeakFixed=true;}const ids=[...D.bookings,...(D.expenses||[]),...(D.maintenance||[]),...(D.cashTransfers||[])].map(x=>x.id||0);seq=Math.max(0,...ids)+1;}
+function migrate(){if(!D||!D.units||!D.bookings)D=defaultData();if(!D.expenses)D.expenses=[];D.expenses.forEach(e=>{if(CATRENAME[e.cat])e.cat=CATRENAME[e.cat];});if(D.autoExp&&D.autoExp.monthly)D.autoExp.monthly.forEach(it=>{if(CATRENAME[it.cat])it.cat=CATRENAME[it.cat];});if(D.expenseDefaults)Object.keys(CATRENAME).forEach(k=>{if(D.expenseDefaults[k]!==undefined&&D.expenseDefaults[CATRENAME[k]]===undefined){D.expenseDefaults[CATRENAME[k]]=D.expenseDefaults[k];delete D.expenseDefaults[k];}});if(!D.maintenance)D.maintenance=[];if(!D.gseq)D.gseq=1010;if(!D.channels)D.channels=JSON.parse(JSON.stringify(CH));CH=D.channels;Object.keys(CH).forEach(k=>{if(!CH[k].acct)CH[k].acct=(k==="Direct")?"cash":"bank";});D.units.forEach(u=>{if(!Array.isArray(u.photos))u.photos=u.photo?[u.photo]:[];u.photos=u.photos.map(p=>typeof p==="string"?{src:p,cat:"other"}:p);if(u.descFr==null)u.descFr="";if(!u.show)u.show={price:u.rate,disc:0,promoAr:"عرض خاص",promoEn:"Special offer",promoFr:"Offre spéciale"};});if(!D.auth)D.auth={enabled:false,hash:"",username:""};if(D.auth.username===undefined)D.auth.username="";D.units.forEach(u=>{if(u.liveDate===undefined)u.liveDate="";if(u.waterMeter===undefined)u.waterMeter="";if(u.elecMeter===undefined)u.elecMeter="";});if(!D.biz)D.biz={nameAr:"دار أوشيا",brandEn:"Dar Ocea",tagline:"نظام التسيير · Suite",subEn:"Seafront Residence · Tangier",subAr:"إقامة واجهة البحر · طنجة",phone:"+212 667 973 574",locEn:"Ghandouri, Tangier, Morocco",locAr:"حي الغندوري، طنجة، المغرب",owner:"حنان الجعادي (Hanan El Jaadi)",place:"دار أوشيا · حي الغندوري، طنجة",navy:"#0F3557",gold:"#C9A227"};D.bookings.forEach(b=>{if(!Array.isArray(b.extras))b.extras=[];if(b.guestId===undefined)b.guestId="";if(b.passport===undefined)b.passport="";if(b.phone===undefined)b.phone="";if(b.guestCount===undefined)b.guestCount="";if(b.nationality===undefined)b.nationality="";});D.expenses.forEach(e=>{if(e.paid===undefined)e.paid=true;if(!e.paidDate)e.paidDate=e.date;if(!e.method)e.method="نقداً";});if(!D.cashSettings)D.cashSettings={openingDate:(new Date().getFullYear())+"-01-01",openingCash:0,openingBank:0,minCash:0};if(D.cashSettings.minCash===undefined)D.cashSettings.minCash=D.cashSettings.openingCash||0;if(!D.cashTransfers)D.cashTransfers=[];if(!D.cashCounts)D.cashCounts=[];if(!D.expenseDefaults)D.expenseDefaults={"رواتب":4500,"إنترنت":500,"هاتف":59,"تنظيف":200,"تشغيل":200};if(!D.mtLeakFixed){D.maintenance.forEach(m=>{if(mtIsLeak(m.issue)&&m.priority!=="high")m.priority="high";});D.mtLeakFixed=true;}const ids=[...D.bookings,...(D.expenses||[]),...(D.maintenance||[]),...(D.cashTransfers||[]),...(D.cashCounts||[])].map(x=>x.id||0);seq=Math.max(0,...ids)+1;}
 function save(){if(READONLY){toast("🔒 عرضٌ للاطّلاع فقط");return;}_undo=null;_store();writeFileMaybe();try{renderNav();}catch(e){}}
 function _store(){try{localStorage.setItem(LSKEY,JSON.stringify(D));return true;}catch(e){setTimeout(()=>toast("⚠︎ لم يُحفظ التعديل: ذاكرة المتصفح ممتلئة. نزّلي نسخة من الإعدادات."),50);return false;}}
 function backup(){const blob=new Blob([JSON.stringify(D)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="DarOcea_Backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast("تم تنزيل النسخة الاحتياطية");}
@@ -898,7 +908,7 @@ function saveBooking(){const guest=val("fGuest").trim()||val("fGuestId").trim(),
   const feePct=numV("fFee"),vatPct=numV("fVat");if(!CH[channel])CH[channel]={fee:feePct,vat:vatPct,acct:"bank"};
   if(val("fStatus")!=="cancelled"){const conf=bkOverlap(unit,ci,co,editingId);if(conf){toast("⚠︎ التاريخ غير متاح — تعارض مع حجز "+esc(conf.guest));checkBkConflict();return;}}
   const rec={ref:val("fRef").trim(),guest,unit,channel,ci,co,rate:numV("fRate"),discType:val("fDiscType"),discPct:numV("fDiscPct"),feePct,vatPct,status:val("fStatus"),cancelType:val("fStatus")==="cancelled"?val("fCancelType"):"",cancelReason:val("fStatus")==="cancelled"?val("fCancelReason").trim():"",guestId:val("fGuestId").trim(),passport:val("fPassport").trim(),phone:val("fPhone").trim(),guestCount:numV("fGuestCount")||"",nationality:val("fNat").trim()};
-  if(editingId!=null){Object.assign(D.bookings.find(x=>x.id===editingId),rec);toast("✓ تم التعديل");}
+  if(editingId!=null){const _b=D.bookings.find(x=>x.id===editingId);Object.assign(_b,rec);const _m=alignAuto(_b);toast(_m?"✓ تم التعديل، ونُقلت مصاريف المغادرة إلى تاريخها الجديد":"✓ تم التعديل");}
   else{rec.id=seq++;rec.serial=Math.max(0,...D.bookings.map(b=>b.serial||0))+1;rec.gno="G-"+pad4(D.gseq++);D.bookings.push(rec);toast("✓ سُجّل الحجز");}
   save();newBooking();refreshBk();closeDrawer();}
 function editBk(id){const b=D.bookings.find(x=>x.id===id);if(!b)return;editingId=id;document.getElementById("bkFormTitle").textContent="تعديل حجز "+b.guest;document.getElementById("saveBtn").textContent="حفظ التعديل";document.getElementById("cancelBtn").style.display="block";
@@ -1065,7 +1075,7 @@ function renderRep(){
 function renderExpRange(s,e,pe,pa){const list=acctExpenses().filter(x=>{const d=pIso(x.date);return d&&d>=s&&d<e;}).sort((a,b)=>a.date<b.date?-1:1);let total=0;const byCat={};list.forEach(x=>{total+=Number(x.amount)||0;byCat[x.cat]=(byCat[x.cat]||0)+(Number(x.amount)||0);});
   const rows=list.map(x=>`<tr><td class="l">${fmtShort(x.date)}</td><td class="l">${esc(x.unit)}</td><td class="l">${esc(x.cat)}</td><td class="l" style="color:var(--muted)">${esc(x.desc||"")}</td><td class="net">${money(x.amount)} ${CUR()}</td></tr>`).join("");
   const catRows=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k=>`<tr><td class="l">${esc(k)}</td><td class="net">${money(byCat[k])} ${CUR()}</td></tr>`).join("");
-  document.getElementById("sheet").innerHTML=sheetHead("Expenses Report","تقرير المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${pe}<span class="ar">${pa}</span></span></div><div class="brow"><span class="blab">Total<span class="ar">الإجمالي</span></span><span class="bval">${money(total)} ${CUR()}</span></div>`)
+  document.getElementById("sheet").innerHTML=sheetHead("Expenses Report","تقرير المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${pe}<span class="ar">${pa}</span></span></div><div class="brow"><span class="blab">Total<span class="ar">الإجمالي</span></span><span class="bval">${money(total)} ${CUR()}</span></div>${(()=>{const cx=sumAmt(list.filter(isCapex));return cx?`<div class="brow"><span class="blab">Operating<span class="ar">تشغيل</span></span><span class="bval">${money(total-cx)} ${CUR()}</span></div><div class="brow"><span class="blab">Investment<span class="ar">استثمار</span></span><span class="bval">${money(cx)} ${CUR()}</span></div>`:"";})()}`)
    +`<hr class="rule"><div class="tbl"><table><thead><tr><th class="l">Date<span class="ar">التاريخ</span></th><th class="l">Unit<span class="ar">الشقة</span></th><th class="l">Category<span class="ar">الفئة</span></th><th class="l">Description<span class="ar">البيان</span></th><th>Amount<span class="ar">المبلغ</span></th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:16px">لا مصاريف في هذه الفترة</td></tr>'}</tbody><tfoot><tr><td class="l" colspan="4">Total · الإجمالي</td><td>${money(total)} ${CUR()}</td></tr></tfoot></table></div>${catRows?`<div class="sect"><span>By Category</span><span class="ar-in">حسب الفئة</span></div><div class="tbl"><table><tbody>${catRows}</tbody></table></div>`:""}${sheetFoot()}`;}
 function renderMtRange(s,e,pe,pa){const list=D.maintenance.filter(x=>{const d=pIso(x.date);return d&&d>=s&&d<e;}).sort((a,b)=>a.date<b.date?-1:1);const open=list.filter(t=>t.status==="open").length,prog=list.filter(t=>t.status==="progress").length,done=list.filter(t=>t.status==="done").length;const cost=list.reduce((a,t)=>a+(Number(t.cost)||0),0);
   const rows=list.map(t=>`<tr><td class="l">${fmtShort(t.date)}</td><td class="l">${esc(t.unit)}</td><td class="l net">${esc(t.issue)}</td><td>${priPill(t.priority)}</td><td>${mtStPill(t.status)}</td><td>${t.cost?money(t.cost)+" "+CUR():"—"}</td></tr>`).join("");
@@ -1235,7 +1245,7 @@ function renderExpSheet(){const r=expRange();const list=expFiltered(r);if(exStat
   let total=0;const byCat={};list.forEach(e=>{total+=Number(e.amount)||0;byCat[e.cat]=(byCat[e.cat]||0)+(Number(e.amount)||0);});
   const rows=list.map(e=>`<tr><td class="l">${fmtShort(e.date)}</td><td class="l">${esc(e.unit)}</td><td class="l">${esc(e.cat)}</td><td class="l" style="color:var(--muted)">${esc(e.desc||"")}</td><td class="l">${esc(e.method||"")}</td><td class="net">${money(e.amount)} ${CUR()}</td></tr>`).join("");
   const catRows=Object.keys(byCat).sort((a,b)=>byCat[b]-byCat[a]).map(k=>`<tr><td class="l">${esc(k)}</td><td class="net">${money(byCat[k])} ${CUR()}</td><td>${pct(total?byCat[k]/total*100:0)}</td></tr>`).join("");
-  document.getElementById("sheet").innerHTML=sheetHead("Expenses","سجل المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${r.pe}<span class="ar">${r.pa}</span></span></div><div class="brow"><span class="blab">Total<span class="ar">المجموع</span></span><span class="bval">${money(total)} ${CUR()}</span></div>`)
+  document.getElementById("sheet").innerHTML=sheetHead("Expenses","سجل المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${r.pe}<span class="ar">${r.pa}</span></span></div><div class="brow"><span class="blab">Total<span class="ar">المجموع</span></span><span class="bval">${money(total)} ${CUR()}</span></div>${(()=>{const cx=sumAmt(list.filter(isCapex));return cx?`<div class="brow"><span class="blab">Operating<span class="ar">تشغيل</span></span><span class="bval">${money(total-cx)} ${CUR()}</span></div><div class="brow"><span class="blab">Investment<span class="ar">استثمار</span></span><span class="bval">${money(cx)} ${CUR()}</span></div>`:"";})()}`)
    +`<hr class="rule"><div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><div class="v">${list.length}</div><div class="l">Entries<span class="ar">عدد المصاريف</span></div></div><div class="kpi"><div class="v">${money(total)}<span class="c"> ${CUR()}</span></div><div class="l">Total<span class="ar">الإجمالي</span></div></div><div class="kpi"><div class="v">${money(list.length?total/list.length:0)}<span class="c"> ${CUR()}</span></div><div class="l">Average<span class="ar">المتوسط</span></div></div></div>
    <div class="sect"><span>Entries</span><span class="ar-in">التفاصيل</span></div>
    <div class="tbl"><table><thead><tr><th class="l">Date<span class="ar">التاريخ</span></th><th class="l">Unit<span class="ar">الشقة</span></th><th class="l">Category<span class="ar">الفئة</span></th><th class="l">Description<span class="ar">البيان</span></th><th class="l">Method<span class="ar">الدفع</span></th><th>Amount<span class="ar">المبلغ</span></th></tr></thead><tbody>${rows||'<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px">لا مصاريف في هذه الفترة</td></tr>'}</tbody><tfoot><tr><td class="l" colspan="5">Total · المجموع</td><td>${money(total)} ${CUR()}</td></tr></tfoot></table></div>
@@ -1386,7 +1396,7 @@ function _paidMerge(fileD,localD){
   return n;
 }
 /* three-way merge: base = last version shared by this device and the file */
-const _LISTS=["bookings","expenses","maintenance","cashTransfers"];
+const _LISTS=["bookings","expenses","maintenance","cashTransfers","cashCounts"];
 function _autoKey(e){return e.auto?[e.date,e.unit,e.cat,e.desc,e.bookingId||""].join("|"):null;}
 function mergeData(base,local,file){
   const J=JSON.stringify,out=JSON.parse(J(file));
@@ -1546,8 +1556,8 @@ function kfmt(v){v=Math.round(v);const s=v<0?"-":"";v=Math.abs(v);if(v>=1000000)
 function yearsInData(){const ys=new Set();D.bookings.forEach(b=>{if(b.ci)ys.add(+b.ci.slice(0,4));});D.expenses.forEach(e=>{if(e.date)ys.add(+e.date.slice(0,4));});if(!ys.size)ys.add(new Date().getFullYear());return [...ys].filter(y=>y>1990&&y<3000).sort();}
 function yearAgg(y){let gross=0,net=0,nights=0;const perUnit={};const byMonth=Array.from({length:12},()=>({gross:0,net:0,exp:0,nights:0}));
   D.bookings.forEach(b=>{if(statusOf(b)==="cancelled")return;const c=calc(b);if(c.n<=0)return;for(let m=0;m<12;m++){const inM=nightsInMonth(b,y,m);if(inM>0){const gPer=c.sub*inM/c.n,nPer=c.net*inM/c.n;gross+=gPer;net+=nPer;nights+=inM;byMonth[m].gross+=gPer;byMonth[m].net+=nPer;byMonth[m].nights+=inM;(perUnit[b.unit]=perUnit[b.unit]||{gross:0,net:0,nights:0});perUnit[b.unit].gross+=gPer;perUnit[b.unit].net+=nPer;perUnit[b.unit].nights+=inM;}}});
-  let exp=0;const byCat={};acctExpenses().forEach(e=>{if(String((e.date||"").slice(0,4))===String(y)){const a=Number(e.amount)||0;exp+=a;const mm=+e.date.slice(5,7)-1;if(mm>=0&&mm<12)byMonth[mm].exp+=a;byCat[e.cat]=(byCat[e.cat]||0)+a;}});
-  return {gross,net,exp,profit:net-exp,nights,perUnit,byMonth,byCat};}
+  let exp=0,capex=0;const byCat={};acctExpenses().forEach(e=>{if(String((e.date||"").slice(0,4))===String(y)){const a=Number(e.amount)||0;if(isCapex(e)){capex+=a;return;}exp+=a;const mm=+e.date.slice(5,7)-1;if(mm>=0&&mm<12)byMonth[mm].exp+=a;byCat[e.cat]=(byCat[e.cat]||0)+a;}});
+  return {gross,net,exp,capex,profit:net-exp,nights,perUnit,byMonth,byCat};}
 function svgLine(series,xl,opt){opt=opt||{};const w=opt.w||760,h=opt.h||240,pl=52,pr=14,pt=14,pb=34;const iw=w-pl-pr,ih=h-pt-pb;
   let max=0;series.forEach(s=>s.values.forEach(v=>{if(v>max)max=v;}));max=max||1;const nx=xl.length;
   const xat=i=>pl+(nx<=1?iw/2:iw*i/(nx-1));const yat=v=>pt+ih-v/max*ih;
@@ -1615,11 +1625,11 @@ AFTER.analytics=function(){if(anaMode==='compare'){renderCompare();}else{const y
 function setAnaMode(m){anaMode=m;setView('analytics');}
 function setCmpType(t){cmpType=t;setView('analytics');}
 function setAnaYear(y){anaYear=y;renderAnalytics();}
-function rangeStats(s,e){let gross=0,net=0,nights=0,exp=0;const perUnit={};
+function rangeStats(s,e){let gross=0,net=0,nights=0,exp=0,capex=0;const perUnit={};
   D.bookings.forEach(b=>{const n=nightsInRange(b,s,e);if(n<=0)return;const c=calc(b);const gPer=c.n>0?c.sub*n/c.n:0,nPer=c.n>0?c.net*n/c.n:0;gross+=gPer;net+=nPer;nights+=n;(perUnit[b.unit]=perUnit[b.unit]||{gross:0,net:0,nights:0});perUnit[b.unit].gross+=gPer;perUnit[b.unit].net+=nPer;perUnit[b.unit].nights+=n;});
-  acctExpenses().forEach(x=>{const d=pIso(x.date);if(d&&d>=s&&d<e)exp+=Number(x.amount)||0;});
+  acctExpenses().forEach(x=>{const d=pIso(x.date);if(d&&d>=s&&d<e){if(isCapex(x))capex+=Number(x.amount)||0;else exp+=Number(x.amount)||0;}});
   let cap=0;D.units.forEach(u=>{cap+=availDaysRange(u.name,s,e);});
-  return {gross,net,exp,profit:net-exp,nights,cap,occ:cap>0?nights/cap*100:0,ADR:nights>0?gross/nights:0,RevPAR:cap>0?gross/cap:0,perUnit};}
+  return {gross,net,exp,capex,profit:net-exp,nights,cap,occ:cap>0?nights/cap*100:0,ADR:nights>0?gross/nights:0,RevPAR:cap>0?gross/cap:0,perUnit};}
 function renderCompare(){let out;if(cmpType==='units')out=cmpUnits();else if(cmpType==='months')out=cmpMonths();else if(cmpType==='unitperiod')out=cmpUnitPeriod();else out=cmpYears();
   document.getElementById("sheet").innerHTML=sheetHead("Comparisons","لوحة المقارنات",`<div class="brow"><span class="blab">Compare<span class="ar">المقارنة</span></span><span class="bval">${out.title}</span></div>`)+`<hr class="rule">${out.body}${sheetFoot()}`;fit();}
 function cmpYears(){const ys=yearsInData();const sel=[...document.querySelectorAll(".cmpYchk:checked")].map(c=>+c.value);const use=(sel.length?sel:ys).sort((a,b)=>a-b);
@@ -1697,12 +1707,12 @@ function renderAnalytics(){const ys=yearsInData();
   const scope=anaYear==="all"?"كل السنوات":String(anaYear);
   const yA={};ys.forEach(y=>yA[y]=yearAgg(y));
   const scopeYears=anaYear==="all"?ys:[anaYear];
-  let gross=0,net=0,exp=0,nights=0;const perUnit={},byCat={};
-  scopeYears.forEach(y=>{const a=yA[y];gross+=a.gross;net+=a.net;exp+=a.exp;nights+=a.nights;Object.keys(a.perUnit).forEach(u=>{(perUnit[u]=perUnit[u]||{gross:0,net:0,nights:0});perUnit[u].gross+=a.perUnit[u].gross;perUnit[u].net+=a.perUnit[u].net;perUnit[u].nights+=a.perUnit[u].nights;});Object.keys(a.byCat).forEach(c=>{byCat[c]=(byCat[c]||0)+a.byCat[c];});});
+  let gross=0,net=0,exp=0,capex=0,nights=0;const perUnit={},byCat={};
+  scopeYears.forEach(y=>{const a=yA[y];gross+=a.gross;net+=a.net;exp+=a.exp;capex+=a.capex;nights+=a.nights;Object.keys(a.perUnit).forEach(u=>{(perUnit[u]=perUnit[u]||{gross:0,net:0,nights:0});perUnit[u].gross+=a.perUnit[u].gross;perUnit[u].net+=a.perUnit[u].net;perUnit[u].nights+=a.perUnit[u].nights;});Object.keys(a.byCat).forEach(c=>{byCat[c]=(byCat[c]||0)+a.byCat[c];});});
   const profit=net-exp;
   const uAvail={};D.units.forEach(u=>{uAvail[u.name]=availDaysYears(u.name,scopeYears);});const capDays=Object.keys(uAvail).reduce((t,k)=>t+uAvail[k],0);
   const occ=capDays>0?nights/capDays*100:0;const ADR=nights>0?gross/nights:0;const RevPAR=capDays>0?gross/capDays:0;
-  const kpiFin=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><div class="v">${money(gross)}<span class="c"> ${CUR()}</span></div><div class="l">Gross Income<span class="ar">الدخل الإجمالي</span></div></div><div class="kpi"><div class="v">${money(net)}<span class="c"> ${CUR()}</span></div><div class="l">Net Income<span class="ar">الدخل الصافي</span></div></div><div class="kpi"><div class="v">${money(exp)}<span class="c"> ${CUR()}</span></div><div class="l">Expenses<span class="ar">المصاريف</span></div></div><div class="kpi"><div class="v">${money(profit)}<span class="c"> ${CUR()}</span></div><div class="l">Net Profit<span class="ar">صافي الربح</span></div></div></div>`;
+  const kpiFin=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)"><div class="kpi"><div class="v">${money(gross)}<span class="c"> ${CUR()}</span></div><div class="l">Gross Income<span class="ar">الدخل الإجمالي</span></div></div><div class="kpi"><div class="v">${money(net)}<span class="c"> ${CUR()}</span></div><div class="l">Net Income<span class="ar">الدخل الصافي</span></div></div><div class="kpi"><div class="v">${money(exp)}<span class="c"> ${CUR()}</span></div><div class="l">Operating Costs<span class="ar">مصاريف التشغيل</span></div></div><div class="kpi"><div class="v">${money(profit)}<span class="c"> ${CUR()}</span></div><div class="l">Operating Profit<span class="ar">الربح التشغيلي</span></div></div></div><div class="kpis" style="grid-template-columns:repeat(2,1fr);margin-top:12px"><div class="kpi"><div class="v">${money(capex)}<span class="c"> ${CUR()}</span></div><div class="l">Investment<span class="ar">استثمار وتأسيس (خارج مصاريف التشغيل)</span></div></div><div class="kpi"><div class="v">${money(profit-capex)}<span class="c"> ${CUR()}</span></div><div class="l">After Investment<span class="ar">المتبقي بعد الاستثمار</span></div></div></div>`;
   const kpiHotel=`<div class="sect"><span>Hotel KPIs</span><span class="ar-in">المؤشّرات الفندقية</span></div><div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><div class="v">${pct(occ)}</div><div class="l">Occupancy Rate<span class="ar">معدّل الإشغال</span></div></div><div class="kpi"><div class="v">${money(ADR)}<span class="c"> ${CUR()}</span></div><div class="l">ADR<span class="ar">متوسط سعر الليلة</span></div></div><div class="kpi"><div class="v">${money(RevPAR)}<span class="c"> ${CUR()}</span></div><div class="l">RevPAR<span class="ar">الإيراد لكل ليلة متاحة</span></div></div></div><div style="font-size:9.5px;color:var(--muted);text-align:center;margin-top:6px">RevPAR = ADR × الإشغال · محسوبة على الدخل الإجمالي (المعيار الفندقي)</div>`;
   const uStats=D.units.map(u=>u.name).filter(n=>perUnit[n]&&perUnit[n].nights>0).map(n=>{const p=perUnit[n];const av=uAvail[n]||0;const o=av>0?Math.min(100,p.nights/av*100):0;return {name:n,occ:o,adr:p.nights>0?p.gross/p.nights:0,rev:av>0?p.gross/av:0,nights:p.nights,gross:p.gross,avail:av};}).sort((a,b)=>b.rev-a.rev);
   let uTable;
@@ -1720,13 +1730,13 @@ function renderAnalytics(){const ys=yearsInData();
   uStats.forEach(u=>{if(u.occ>0&&u.occ<40)ins.push(`📉 <b>${esc(u.name)}</b>: إشغال منخفض (${pct(u.occ)}) — جرّب خفض السعر قليلاً أو تحسين الصور والوصف.`);});
   const insBox=ins.length?`<div style="background:var(--gray);border:1px solid var(--line);border-radius:14px;padding:6px 16px">${ins.slice(0,7).map(t=>`<div style="font-size:12px;line-height:1.85;padding:7px 0;border-bottom:1px solid var(--line)">${t}</div>`).join("")}</div>`:'<p style="color:var(--muted);font-size:11px;text-align:center;padding:12px">لا رؤى متاحة بعد.</p>';
   let flow,flowAr;
-  if(anaYear==="all"){flow=svgLine([{name:"الدخل الإجمالي",color:"#0F3557",values:ys.map(y=>Math.round(yA[y].gross))},{name:"المصاريف",color:"#B23B3B",values:ys.map(y=>Math.round(yA[y].exp))},{name:"صافي الربح",color:"#1E7A46",values:ys.map(y=>Math.round(yA[y].profit))}],ys.map(String));flowAr="سير الدخل والمصاريف والربح عبر السنوات";}
-  else{const a=yA[anaYear];flow=svgLine([{name:"الدخل الإجمالي",color:"#0F3557",values:a.byMonth.map(m=>Math.round(m.gross))},{name:"المصاريف",color:"#B23B3B",values:a.byMonth.map(m=>Math.round(m.exp))},{name:"صافي الربح",color:"#1E7A46",values:a.byMonth.map(m=>Math.round(m.net-m.exp))}],M3);flowAr="سير الدخل والمصاريف والربح شهرياً · "+scope;}
+  if(anaYear==="all"){flow=svgLine([{name:"الدخل الإجمالي",color:"#0F3557",values:ys.map(y=>Math.round(yA[y].gross))},{name:"مصاريف التشغيل",color:"#B23B3B",values:ys.map(y=>Math.round(yA[y].exp))},{name:"الربح التشغيلي",color:"#1E7A46",values:ys.map(y=>Math.round(yA[y].profit))}],ys.map(String));flowAr="الدخل ومصاريف التشغيل والربح التشغيلي عبر السنوات";}
+  else{const a=yA[anaYear];flow=svgLine([{name:"الدخل الإجمالي",color:"#0F3557",values:a.byMonth.map(m=>Math.round(m.gross))},{name:"مصاريف التشغيل",color:"#B23B3B",values:a.byMonth.map(m=>Math.round(m.exp))},{name:"الربح التشغيلي",color:"#1E7A46",values:a.byMonth.map(m=>Math.round(m.net-m.exp))}],M3);flowAr="الدخل ومصاريف التشغيل والربح التشغيلي شهرياً · "+scope;}
   let occFlow,occAr;
   if(anaYear==="all"){occFlow=svgLine([{name:"الإشغال %",color:"#2A8C82",values:ys.map(y=>{const c=D.units.reduce((t,u)=>t+availDaysRange(u.name,new Date(y,0,1,12),new Date(y+1,0,1,12)),0);return c>0?Math.round(yA[y].nights/c*100):0;})}],ys.map(String),{h:190});occAr="تطوّر الإشغال عبر السنوات";}
   else{const a=yA[anaYear];occFlow=svgLine([{name:"الإشغال %",color:"#2A8C82",values:a.byMonth.map((m,mi)=>{const cap=D.units.reduce((t,u)=>t+availDaysRange(u.name,new Date(anaYear,mi,1,12),new Date(anaYear,mi+1,1,12)),0);return cap>0?Math.round(m.nights/cap*100):0;})}],M3,{h:190});occAr="تطوّر الإشغال شهرياً · "+scope;}
   const yrGroups=ys.map(y=>({label:String(y),values:[Math.round(yA[y].gross),Math.round(yA[y].net),Math.round(yA[y].exp)]}));
-  const yrCmp=svgGroup(yrGroups,[{name:"الدخل الإجمالي",color:"#0F3557"},{name:"الدخل الصافي",color:"#C9A227"},{name:"المصاريف",color:"#B23B3B"}]);
+  const yrCmp=svgGroup(yrGroups,[{name:"الدخل الإجمالي",color:"#0F3557"},{name:"الدخل الصافي",color:"#C9A227"},{name:"مصاريف التشغيل",color:"#B23B3B"}]);
   const uNames=D.units.map(u=>u.name).filter(n=>perUnit[n]);
   const uGroups=uNames.map(n=>({label:esc(n).replace("Dar","د"),values:[Math.round(perUnit[n].gross),Math.round(perUnit[n].net)]}));
   const uCmp=uGroups.length?svgGroup(uGroups,[{name:"الدخل الإجمالي",color:"#0F3557"},{name:"الدخل الصافي",color:"#C9A227"}]):'<p style="color:var(--muted);font-size:11px;text-align:center;padding:12px">لا بيانات دخل.</p>';
@@ -1741,7 +1751,7 @@ function renderAnalytics(){const ys=yearsInData();
    <div class="sect"><span>Occupancy Trend</span><span class="ar-in">${occAr}</span></div>${occFlow}
    <div class="sect"><span>Years Comparison</span><span class="ar-in">مقارنة السنوات</span></div>${yrCmp}
    <div class="sect"><span>Income by Unit</span><span class="ar-in">الدخل حسب الشقة · ${scope}</span></div>${uCmp}
-   <div class="sect"><span>Expenses by Category</span><span class="ar-in">المصاريف حسب الفئة · ${scope}</span></div>${catChart}${sheetFoot()}`;
+   <div class="sect"><span>Operating Costs by Category</span><span class="ar-in">مصاريف التشغيل حسب الفئة · ${scope}</span></div>${catChart}${sheetFoot()}`;
   fit();
 }
 
@@ -2125,7 +2135,7 @@ function cashCompute(){
     if(!e.paid)return;
     const pd=pIso(e.paidDate||e.date);if(!pd||pd<openD||pd>today)return;
     const amt=Number(e.amount)||0;const toCash=cashOnly()||(METHOD_ACCT[e.method]||"bank")==="cash";
-    events.push({date:e.paidDate||e.date,desc:e.cat+(e.desc?" · "+e.desc:"")+" · "+e.unit,acct:toCash?"cash":"bank",cashDelta:toCash?-amt:0,bankDelta:toCash?0:-amt,kind:"out"});
+    events.push({date:e.paidDate||e.date,desc:e.cat+(e.desc?" · "+e.desc:"")+" · "+e.unit,acct:toCash?"cash":"bank",cashDelta:toCash?-amt:0,bankDelta:toCash?0:-amt,kind:"out",capex:isCapex(e)});
   });
   (D.cashTransfers||[]).forEach(t=>{
     const d=pIso(t.date);if(!d||d<openD||d>today)return;
@@ -2296,6 +2306,11 @@ function ensureAutoExp(){
 }
 function maintExpenses(){return (D.maintenance||[]).filter(m=>m.status==="done"&&Number(m.cost)>0).map(m=>({id:"m"+m.id,serial:m.serial,date:m.date,unit:m.unit,cat:"صيانة",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,_maint:true}));}
 function cashExpenses(){return D.expenses.concat(maintExpenses());}
+const CAPEX_G="استثمار وتأسيس";
+function isCapex(e){return catGroup(e.cat)===CAPEX_G;}
+function opExpenses(){return acctExpenses().filter(e=>!isCapex(e));}
+function capexExpenses(){return acctExpenses().filter(isCapex);}
+function sumAmt(a){return a.reduce((s,e)=>s+(Number(e.amount)||0),0);}
 function acctExpenses(){
   const out=maintExpenses();
   D.expenses.forEach(e=>{
@@ -2403,6 +2418,7 @@ const IC={
  contract:'<path d="M5 3h10v18H5z"/><path d="M8 8h4M8 12h4"/><path d="M20 7l-6 9-1 3 2.500-1.800 6-9z"/>',
  showcase:'<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.5-2 5.500-2 6 0M15 10h3M15 14h3"/>',
  settings:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+ invest:'<path d="M4 20h16M6 20v-6h3v6M11 20V10h3v10M16 20V5h3v15"/>',
  search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',
  edit:'<path d="M4 20l1-4L16 5l3 3L8 19z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',check:'<path d="M5 12.500l4.500 4.500L19 7.500"/>',
  print:'<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/>',menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',upload:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
@@ -2410,10 +2426,10 @@ const IC={
 };
 const ic=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||""}</svg>`;
 const NAVG=[["",[["home","الرئيسية"],["calendar","التقويم"],["bookings","الحجوزات"],["expenses","المصاريف"],["cash","الخزينة"],["maintenance","الصيانة"]]],
- ["التقارير والتحليل",[["reports","التقارير"],["analytics","تحليل الأداء"],["expan","تحليل المصاريف"],["recur","المصاريف الشهرية"],["insights","التنبيهات"]]],
+ ["التقارير والتحليل",[["reports","التقارير"],["analytics","تحليل الأداء"],["expan","تحليل المصاريف"],["recur","المصاريف الشهرية"],["invest","الاستثمار"],["insights","التنبيهات"]]],
  ["الشقق والضيوف",[["units","الشقق"],["invoices","الفواتير"],["contract","عقد الكراء"],["showcase","بطاقة الضيف"]]],
- ["",[["settings","الإعدادات"]]]];
-function navBadges(){const u=D.expenses.filter(e=>!e.paid).length,m=(D.maintenance||[]).filter(x=>x.status!=="done").length;return {expenses:u,maintenance:m};}
+ ["",[["check","فحص البيانات"],["settings","الإعدادات"]]]];
+function navBadges(){const u=D.expenses.filter(e=>!e.paid).length,m=(D.maintenance||[]).filter(x=>x.status!=="done").length;let k=0;try{k=dataChecks().filter(x=>x.lvl===1).length;}catch(e){}return {expenses:u,maintenance:m,check:k};}
 function renderNav(){const n=document.getElementById("nav");if(!n)return;const bd=navBadges();
   n.innerHTML=NAVG.map(g=>(g[0]?`<div class="ng">${g[0]}</div>`:"")+g[1].map(i=>`<a data-v="${i[0]}" href="#" class="${CURRENT===i[0]?"active":""}" onclick="setView('${i[0]}');return false">${ic(i[0])}<span class="t">${i[1]}</span>${bd[i[0]]?`<span class="nb">${bd[i[0]]}</span>`:""}</a>`).join("")).join("");}
 document.querySelectorAll("[data-ic]").forEach(e=>{e.innerHTML=ic(e.dataset.ic)+e.innerHTML;});
@@ -2447,12 +2463,12 @@ const unitOpts=()=>'<option value="">كل الشقق</option>'+D.units.map(u=>`<
 function sumCard(l,v,s){return `<div><span>${l}</span><b>${v}</b>${s?`<small>${s}</small>`:""}</div>`;}
 
 /* ---------- HOME ---------- */
-function periodStats(y,mm){let net=0,nights=0,cap=0,exp=0;const ms=mm==null?[0,1,2,3,4,5,6,7,8,9,10,11]:[mm];
+function periodStats(y,mm){let net=0,nights=0,cap=0,exp=0,capex=0;const ms=mm==null?[0,1,2,3,4,5,6,7,8,9,10,11]:[mm];
   ms.forEach(k=>cap+=D.units.length*dim(y,k));
   D.bookings.forEach(b=>{if(statusOf(b)==="cancelled")return;ms.forEach(k=>{const n=nightsInMonth(b,y,k);if(n>0){const c=calc(b);net+=c.n>0?c.net*n/c.n:0;nights+=n;}});});
   const pre=mm==null?String(y)+"-":y+"-"+pad2(mm+1);
-  acctExpenses().forEach(e=>{if((e.date||"").indexOf(pre)===0)exp+=Number(e.amount)||0;});
-  return {net,nights,exp,profit:net-exp,occ:cap?nights/cap*100:0};}
+  acctExpenses().forEach(e=>{if((e.date||"").indexOf(pre)===0){if(isCapex(e))capex+=Number(e.amount)||0;else exp+=Number(e.amount)||0;}});
+  return {net,nights,exp,capex,profit:net-exp,occ:cap?nights/cap*100:0};}
 function homeMonthStep(d){const p=D.month.split("-").map(Number);const x=homeScope==="year"?new Date(p[0]+d,p[1]-1,1):new Date(p[0],p[1]-1+d,1);D.month=x.getFullYear()+"-"+pad2(x.getMonth()+1);setView("home");}
 function unitToday(u){const t=todayIso(),bs=D.bookings.filter(b=>b.unit===u.name&&statusOf(b)!=="cancelled");
   const cur_=bs.find(b=>b.ci<=t&&t<b.co),out=bs.find(b=>b.co===t),next=bs.filter(b=>b.ci>t).sort((a,b)=>a.ci<b.ci?-1:1)[0];
@@ -2490,8 +2506,8 @@ VIEWS.home=function(){
     <div class="st2"><span>${lab}</span><span class="sp"></span><div class="seg noprint"><button class="${mm==null?"":"on"}" onclick="setHomeScope('month')">شهر</button><button class="${mm==null?"on":""}" onclick="setHomeScope('year')">سنة</button></div><button class="b2 noprint" onclick="homeMonthStep(-1)">السابق</button><button class="b2 noprint" onclick="homeMonthStep(1)">التالي</button></div>
     <div class="sum"><button onclick="setView('cash')"><span>رصيد الصندوق الآن</span><b>${money(c.cash)} ${cur()}</b></button>
       <div><span>الدخل الصافي</span><b>${money(s.net)} ${cur()}</b>${cmp(s.net,p.net,true)}</div>
-      <div><span>المصاريف</span><b>${money(s.exp)} ${cur()}</b>${cmp(s.exp,p.exp,false)}</div>
-      <div><span>الربح</span><b class="${s.profit<0?"dn":""}">${money(s.profit)} ${cur()}</b></div>
+      <div><span>مصاريف التشغيل</span><b>${money(s.exp)} ${cur()}</b>${cmp(s.exp,p.exp,false)}</div>
+      <div><span>الربح التشغيلي</span><b class="${s.profit<0?"dn":""}">${money(s.profit)} ${cur()}</b></div><button onclick="setView('invest')"><span>استثمار وتأسيس</span><b>${money(s.capex)} ${cur()}</b><small>لا يُحسب في مصاريف التشغيل</small></button>
       <div><span>الإشغال</span><b>${pct(s.occ)}</b><small>${s.nights} ليلة محجوزة</small></div></div>
   </div>`;};
 
@@ -2568,8 +2584,8 @@ function expFiltered(r){const u=val("exUnit"),c=val("exCat"),q=arN(val("exQ"));
 function renderExpList(list,total){const due=D.expenses.filter(e=>!e.paid),db=document.getElementById("exDue");
   db.textContent="غير المسدّدة"+(due.length?" ("+due.length+")":"");db.className=exState==="due"?"b1":"b2";
   document.getElementById("exCount").textContent=list.length+" مصروفاً"+(exState==="due"?" غير مسدّد في كل الفترات":"");
-  const by={};list.forEach(e=>by[e.cat]=(by[e.cat]||0)+(+e.amount||0));const top=Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,3);
-  document.getElementById("exSum").innerHTML=sumCard("المجموع",money(total)+" "+cur())+top.map(k=>sumCard(esc(k),money(by[k])+" "+cur(),total?pct(by[k]/total*100):"")).join("");
+  const by={};list.filter(e=>!isCapex(e)).forEach(e=>by[e.cat]=(by[e.cat]||0)+(+e.amount||0));const top=Object.keys(by).sort((a,b)=>by[b]-by[a]).slice(0,list.some(isCapex)?2:3);
+  document.getElementById("exSum").innerHTML=(()=>{const cx=sumAmt(list.filter(isCapex));return cx?sumCard("مصاريف التشغيل",money(total-cx)+" "+cur())+sumCard("استثمار وتأسيس",money(cx)+" "+cur(),"خارج مصاريف التشغيل"):sumCard("مصاريف التشغيل",money(total)+" "+cur());})()+top.map(k=>sumCard(esc(k),money(by[k])+" "+cur(),total?pct(by[k]/sumAmt(list.filter(e=>!isCapex(e)))*100):"")).join("");
   const l=list.slice().reverse();
   document.getElementById("eList").innerHTML=l.length?`<div class="rw ex h"><span>التاريخ</span><span>الشقة</span><span>الفئة</span><span>البيان</span><span>المبلغ</span><span>الحالة</span><span></span></div>`+l.slice(0,exLimit).map(e=>`<div class="rw ex k" onclick="openExpense('${e.id}')"><span class="c2 m">${dAr(e.date)}</span><span class="c3">${esc(e.unit)}</span><b class="c1">${esc(e.cat)}</b><span class="c4 m el" title="${esc(e.desc||"")}">${esc(e.desc||"")}</span><span class="cn num">${e.needsAmount&&!(e.amount>0)?'<span class="dn">أدخلي المبلغ</span>':money(e.amount)}</span><span class="c5" onclick="event.stopPropagation()">${e.paid?'<span class="pill okp">مسدّد</span>':`<button class="pill nop" onclick="${e.amount>0?`quickMarkPaid(${e.id})`:`openExpense('${e.id}')`}">${e.amount>0?"تحديد كمسدّد":"غير مسدّد"}</button>`}</span><span class="act" onclick="event.stopPropagation()"><button class="ib ro-hide" onclick="openExpense('${e.id}')" title="تعديل" aria-label="تعديل">${ic("edit")}</button>${e._maint?"":`<button class="ib del ro-hide" onclick="delExp(${e.id})" title="حذف" aria-label="حذف">${ic("trash")}</button>`}</span></div>`).join("")+(l.length>exLimit?`<button class="more" onclick="exLimit+=150;renderExpSheet()">عرض المزيد (${l.length-exLimit})</button>`:""):`<div class="empty">${exState==="due"?"كل المصاريف مسدّدة":"لا مصاريف في هذه الفترة"}</div>`;}
 
@@ -2591,33 +2607,36 @@ function mtNext(id){const m=D.maintenance.find(x=>x.id===id);if(!m)return;if(m.s
 
 /* ---------- TREASURY ---------- */
 let cashKind="cash",cxLimit=60;
+/* treasury */
 VIEWS.cash=function(){cxLimit=60;const ys=cashYearsInData();if(cashYear===null||ys.indexOf(+cashYear)<0)cashYear=ys.indexOf(cashCurYear())>=0?cashCurYear():ys[ys.length-1];
-  return pgFrame("الخزينة "+cashYear,"الكاش الذي في يدك، من الحجوزات المباشرة",`<button class="b2 ro-hide" onclick="openCash('set')">${ic("settings")}الإعدادات</button><button class="b1 ro-hide ph-new" onclick="openCash('tr')">${ic("swap")}حوالة جديدة</button>`,
+  return pgFrame("الخزينة "+cashYear,"الكاش الذي في يدك، من الحجوزات المباشرة",`<button class="b2 ro-hide" onclick="openCash('set')">${ic("settings")}الإعدادات</button><button class="b2 ro-hide" onclick="openCash('cnt')">${ic("check")}جرد الكاش</button><button class="b1 ro-hide ph-new" onclick="openCash('tr')">${ic("swap")}حوالة جديدة</button>`,
   `${ys.length>1?`<div class="flt noprint"><div class="seg">${ys.map(y=>`<button class="${+y===+cashYear?"on":""}" onclick="cashYear=${y};setView('cash')">${y}</button>`).join("")}</div></div>`:""}<div class="pg-list" id="cxPage"></div>`);};
 DRAWERS.cash=()=>{const cs=cashCompute().cs;return drawerHtml("csTitle","حوالة جديدة",`<div id="cfTr">
   <div class="field big"><label for="ctAmount">المبلغ (${CUR()})</label><input id="ctAmount" type="number" inputmode="decimal" step="any" min="0" placeholder="0"></div>
   <div class="field"><label for="ctDir">الاتجاه</label><select id="ctDir"><option value="c2b">صادرة: خرجت من صندوقي</option><option value="b2c">واردة: دخلت إلى صندوقي</option></select></div>
   <div class="field"><label for="ctDate">التاريخ</label><input id="ctDate" type="date" value="${todayIso()}"></div><div class="field"><label for="ctNote">إلى من أو من أين</label><input id="ctNote"></div></div>
+  <div id="cfCnt" style="display:none"><div class="field big"><label for="ccAmt">كم في يدك الآن؟ (${CUR()})</label><input id="ccAmt" type="number" inputmode="decimal" step="any" min="0" oninput="countDiff()" placeholder="0"></div><div class="calc" id="ccDiff"></div><div class="field" style="margin-top:12px"><label for="ccNote">ملاحظة (اختياري)</label><input id="ccNote"></div></div>
   <div id="cfSet" style="display:none"><div class="row2"><div class="field"><label for="csOpenDate">بداية الخزينة</label><input id="csOpenDate" type="date" value="${cs.openingDate}"></div><div class="field"><label for="csOpenCash">الكاش في ذلك اليوم</label><input id="csOpenCash" type="number" step="any" value="${cs.openingCash}"></div></div>
   <div class="field"><label for="csMinCash">نبّهيني إذا نزل الكاش عن</label><input id="csMinCash" type="number" step="any" value="${cs.minCash}"></div>
   <label style="display:flex;gap:9px;align-items:flex-start;font-size:13.5px;line-height:1.7;margin:8px 0 14px"><input type="checkbox" id="csCashOnly" ${cashOnly()?"checked":""} style="width:20px;height:20px;margin-top:2px"><span>كل المصاريف تُدفع من صندوقي، مهما كانت طريقة الدفع المسجّلة</span></label>
   <div class="field"><label for="csOpenBank">رصيد بنك المالك عند البداية (للمعلومة)</label><input id="csOpenBank" type="number" step="any" value="${cs.openingBank}"></div></div>`,
-  `<button class="b1" id="cfSave" onclick="_cf==='tr'?addCashTransfer():saveCashOpening()">سجّل الحوالة</button>`);};
+  `<button class="b1" id="cfSave" onclick="_cf==='tr'?addCashTransfer():_cf==='cnt'?saveCount():saveCashOpening()">سجّل الحوالة</button>`);};
 let _cf="tr";
-function openCash(f){if(CURRENT!=="cash")setView("cash");_cf=f;document.getElementById("cfTr").style.display=f==="tr"?"":"none";document.getElementById("cfSet").style.display=f==="set"?"":"none";document.getElementById("csTitle").textContent=f==="tr"?"حوالة جديدة":"إعدادات الخزينة";document.getElementById("cfSave").textContent=f==="tr"?"سجّل الحوالة":"احفظ الإعدادات";openDrawer();}
+function openCash(f){if(CURRENT!=="cash")setView("cash");_cf=f;document.getElementById("cfTr").style.display=f==="tr"?"":"none";document.getElementById("cfSet").style.display=f==="set"?"":"none";document.getElementById("cfCnt").style.display=f==="cnt"?"":"none";document.getElementById("csTitle").textContent={tr:"حوالة جديدة",cnt:"جرد الكاش",set:"إعدادات الخزينة"}[f];document.getElementById("cfSave").textContent={tr:"سجّل الحوالة",cnt:"سجّل الجرد",set:"احفظ الإعدادات"}[f];if(f==="cnt")countDiff();openDrawer();}
 function renderCashPage(c){const el=document.getElementById("cxPage");if(!el)return;const ev=c.events.filter(e=>e.date.slice(0,4)===String(cashYear)),cs=ev.filter(e=>e.cashDelta);
   const before=c.events.filter(e=>e.date.slice(0,4)<String(cashYear)&&e.cashDelta);const open=before.length?before[before.length-1].cashBal:Number(c.cs.openingCash)||0;
-  const S=a=>a.reduce((s,e)=>s+e.cashDelta,0),inn=S(cs.filter(e=>e.kind==="in")),out=S(cs.filter(e=>e.kind==="out")),tr=S(cs.filter(e=>e.kind==="transfer")),end=open+inn+out+tr;
+  const S=a=>a.reduce((s,e)=>s+e.cashDelta,0),inn=S(cs.filter(e=>e.kind==="in")),out=S(cs.filter(e=>e.kind==="out")),cx=S(cs.filter(e=>e.capex)),tr=S(cs.filter(e=>e.kind==="transfer")),end=open+inn+out+tr;
   let bal=open;const mon=[];for(let m=0;m<12;m++){const k=cashYear+"-"+pad2(m+1),x=cs.filter(e=>e.date.slice(0,7)===k);if(!x.length)continue;const i=S(x.filter(e=>e.kind==="in")),o=S(x.filter(e=>e.kind==="out")),t=S(x.filter(e=>e.kind==="transfer"));bal+=i+o+t;mon.push([m,i,o,t,bal]);}
   let neg=null;const dayEnd={};cs.forEach(e=>dayEnd[e.date]=e.cashBal);Object.keys(dayEnd).sort().forEach(d=>{const v=dayEnd[d];if(v<0){if(!neg)neg=[d,d,v];neg[1]=d;if(v<neg[2])neg[2]=v;}});
   const sg=(v)=>v?`<span class="num ${v>0?"up":"dn"}">${v>0?"+":"−"}${money(Math.abs(v))}</span>`:'<span class="m">0</span>';
-  const list=(cashKind==="bank"?ev.filter(e=>e.kind==="in"&&e.bankDelta):cashKind==="cash"?cs:cs.filter(e=>e.kind===cashKind)).slice().reverse();
+  const list=(cashKind==="bank"?ev.filter(e=>e.kind==="in"&&e.bankDelta):cashKind==="cash"?cs:cs.filter(e=>cashKind==="capex"?e.capex:e.kind===cashKind)).slice().reverse();
   el.innerHTML=(c.shortfall>0?`<div class="atn" style="margin-bottom:14px"><button onclick="openCash('set')"><span class="dot" style="background:var(--red)"></span>الكاش أقل من الحد الأدنى بـ ${money(c.shortfall)} ${CUR()}</button></div>`:"")
-  +`<div class="sum"><div style="background:var(--navy);border-color:var(--navy)"><span style="color:#C9D4DF">رصيد الصندوق</span><b style="color:#fff;font-size:26px">${money(end)} <i style="color:#C9D4DF">${CUR()}</i></b></div>${sumCard("رصيد البداية",money(open)+" "+cur())}${sumCard("حجوزات مباشرة",sg(inn))}${sumCard("مصاريف مسدّدة",sg(out))}${sumCard("الحوالات",sg(tr))}</div>
+  +`<div class="sum"><div style="background:var(--navy);border-color:var(--navy)"><span style="color:#C9D4DF">رصيد الصندوق</span><b style="color:#fff;font-size:22px">${money(end)} <i style="color:#C9D4DF">${CUR()}</i></b></div>${sumCard("رصيد البداية",money(open)+" "+cur())}${sumCard("حجوزات مباشرة",sg(inn))}${sumCard("مصاريف التشغيل",sg(out-cx))}${sumCard("استثمار وتأسيس",sg(cx))}${sumCard("الحوالات",sg(tr))}</div>
   ${c.dues.length?`<div class="atn"><button onclick="showDues()"><span class="dot" style="background:var(--red)"></span><span>${cnt(c.dues.length,"مصروف واحد غير مسدّد","مصروفان غير مسدّدين","مصاريف غير مسدّدة","مصروفاً غير مسدّد")}، المجموع ${money(c.duesTotal)} ${CUR()}، لم تُخصم بعد</span><span class="sp"></span><span class="go">عرض</span></button></div>`:""}
   ${neg?`<div class="atn" style="margin-top:10px"><details><summary><span class="dot" style="background:#D98A00"></span><span>الرصيد ينزل تحت الصفر من ${dAr(neg[0])} إلى ${dAr(neg[1])}</span><span class="sp"></span><span class="go">التفاصيل</span></summary><p>لا يمكن أن يكون الكاش سالباً، فهناك تاريخ غير دقيق أو دخل لم يُسجّل. أدنى رصيد: ${money(neg[2])} ${CUR()}.</p></details></div>`:""}
+  ${lastCountHtml()}
   <div class="st2">شهراً بشهر</div><div class="rows scr"><div class="rw mo h"><span>الشهر</span><span>دخل</span><span>مصاريف</span><span>حوالات</span><span>صافي الشهر</span><span>الرصيد آخر الشهر</span></div>${mon.map(r=>`<div class="rw mo"><b>${MONTHS_AR[r[0]]}</b>${sg(r[1])}${sg(r[2])}${sg(r[3])}${sg(r[1]+r[2]+r[3])}<span class="num ${r[4]<0?"dn":""}">${money(r[4])}</span></div>`).join("")}</div>
-  <div class="st2"><span>الحركات</span><span class="sp"></span><span class="flt" style="margin:0"><select onchange="cashKind=this.value;cxLimit=60;renderCashSheet()" aria-label="نوع الحركة">${[["cash","كل حركات الصندوق"],["in","الدخل"],["out","المصاريف"],["transfer","الحوالات"],["bank","وارد بنك المالك (للمعلومة)"]].map(o=>`<option value="${o[0]}" ${cashKind===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></span></div>
+  <div class="st2"><span>الحركات</span><span class="sp"></span><span class="flt" style="margin:0"><select onchange="cashKind=this.value;cxLimit=60;renderCashSheet()" aria-label="نوع الحركة">${[["cash","كل حركات الصندوق"],["in","الدخل"],["out","المصاريف"],["capex","الاستثمار فقط"],["transfer","الحوالات"],["bank","وارد بنك المالك (للمعلومة)"]].map(o=>`<option value="${o[0]}" ${cashKind===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></span></div>
   <div class="rows">${list.length?`<div class="rw cm h"><span>التاريخ</span><span>البيان</span><span>المبلغ</span><span>${cashKind==="bank"?"":"الرصيد بعدها"}</span><span></span></div>`+list.slice(0,cxLimit).map(e=>`<div class="rw cm"><span class="c2 m">${dAr(e.date)}</span><span class="c1 el">${esc(e.desc)}</span><span class="cn">${sg(cashKind==="bank"?e.bankDelta:e.cashDelta)}</span><span class="bal m">${cashKind==="bank"?"":money(e.cashBal)}</span><span class="act">${e.kind==="transfer"?`<button class="ib del ro-hide" onclick="delCashTransfer(${e.id})" aria-label="حذف الحوالة" title="حذف">${ic("trash")}</button>`:""}</span></div>`).join("")+(list.length>cxLimit?`<button class="more" onclick="cxLimit+=150;renderCashSheet()">عرض المزيد (${list.length-cxLimit})</button>`:""):'<div class="empty">لا حركات</div>'}</div>`;}
 
 /* ---------- search and quick add ---------- */
@@ -2628,8 +2647,8 @@ function closeModals(){document.querySelectorAll(".modal").forEach(m=>m.classLis
 function doSearch(){const q=arN(document.getElementById("sq").value),w=q.split(/\s+/).filter(Boolean),hit=t=>w.every(x=>t.includes(x));_sr=[];_si=0;let h="";
   const add=(g,arr)=>{if(!arr.length)return;h+=`<div class="g">${g}</div>`;arr.forEach(a=>{h+=`<button data-i="${_sr.length}" onclick="goSearch(${_sr.length})" class="${_sr.length?"":"on"}">${ic(a[0])}<span class="x">${a[1]}${a[2]?`<small>${a[2]}</small>`:""}</span>${a[4]?`<span class="num">${a[4]}</span>`:""}</button>`;_sr.push(a[3]);});};
   if(q){
-    add("الحجوزات",D.bookings.filter(b=>hit(bkText(b)+" "+arN(dAr(b.ci)))).sort((a,b)=>a.ci<b.ci?1:-1).slice(0,8).map(b=>["bookings",esc(b.guest),esc(b.unit)+"، "+dAr(b.ci)+" إلى "+dAr(b.co),()=>openBooking(b.id),money(calc(b).net)]));
-    add("المصاريف",D.expenses.filter(e=>hit(arN([e.cat,e.desc,e.unit,e.amount,dAr(e.date)].join(" ")))).sort((a,b)=>a.date<b.date?1:-1).slice(0,8).map(e=>["expenses",esc(e.cat)+(e.desc?": "+esc(e.desc):""),esc(e.unit)+"، "+dAr(e.date),()=>openExpense(e.id),money(e.amount)]));}
+    add("الحجوزات",D.bookings.filter(b=>hit(bkText(b)+" "+arN(dAr(b.ci)))).sort((a,b)=>a.ci<b.ci?1:-1).slice(0,8).map(b=>["bookings",esc(b.guest),"<bdi>"+esc(b.unit)+"</bdi>، "+dAr(b.ci)+" إلى "+dAr(b.co),()=>openBooking(b.id),money(calc(b).net)]));
+    add("المصاريف",D.expenses.filter(e=>hit(arN([e.cat,e.desc,e.unit,e.amount,dAr(e.date)].join(" ")))).sort((a,b)=>a.date<b.date?1:-1).slice(0,8).map(e=>["expenses",esc(e.cat)+(e.desc?": "+esc(e.desc):""),"<bdi>"+esc(e.unit)+"</bdi>، "+dAr(e.date),()=>openExpense(e.id),money(e.amount)]));}
   const pages=[].concat.apply([],NAVG.map(g=>g[1])).filter(p=>!q||hit(arN(p[1])));add("الصفحات",pages.slice(0,q?6:16).map(p=>[p[0],p[1],"",()=>setView(p[0])]));
   document.getElementById("sres").innerHTML=h||'<div class="empty">لا نتائج</div>';}
 function goSearch(i){const f=_sr[i];closeModals();if(f)f();}
@@ -2642,12 +2661,82 @@ document.addEventListener("keydown",e=>{
   else if(s&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();_si=Math.max(0,Math.min(_sr.length-1,_si+(e.key==="ArrowDown"?1:-1)));document.querySelectorAll("#sres button").forEach((b,i)=>{b.classList.toggle("on",i===_si);if(i===_si)b.scrollIntoView({block:"nearest"});});}
   else if(s&&e.key==="Enter"){e.preventDefault();goSearch(_si);}
 });
+/* ---------- automatic checkout costs follow the booking ---------- */
+function autoOf(b){return D.expenses.filter(e=>e.auto&&e.bookingId===b.id);}
+function autoStale(b){const a=autoOf(b);return a.length>0&&(statusOf(b)==="cancelled"||b.co>todayIso()||a.some(e=>e.date!==b.co||e.unit!==b.unit));}
+function alignAuto(b){const a=autoOf(b);if(!a.length)return 0;const off=statusOf(b)==="cancelled";
+  if(off||b.co>todayIso()){D.expenses=D.expenses.filter(e=>!(e.auto&&e.bookingId===b.id));b.autoExpDone=false;return a.length;}
+  let n=0;const g=Math.max(1,parseInt(b.guestCount)||1);
+  a.forEach(e=>{if(e.date!==b.co){if(e.paidDate===e.date)e.paidDate=b.co;e.date=b.co;n++;}if(e.unit!==b.unit){e.unit=b.unit;n++;}
+    const m=/\((\d+) × ([\d.]+)\)/.exec(e.desc||"");if(m&&+m[1]!==g&&Number(e.amount)===m[1]*m[2]){e.amount=g*m[2];e.desc=e.desc.replace(m[0],"("+g+" × "+m[2]+")");n++;}});
+  return n;}
+
+/* ---------- cash count ---------- */
+function countDiff(){const el=document.getElementById("ccDiff");if(!el)return;const v=val("ccAmt"),c=cashCompute().cash,d=(+v||0)-c;
+  el.innerHTML=`<div class="cr"><span>الرصيد في البرنامج</span><span>${money(c)} ${CUR()}</span></div>`+(v===""?"":`<div class="cr tot"><span>${Math.abs(d)<1?"مطابق تماماً":d>0?"في يدك أكثر بـ":"في يدك أقل بـ"}</span><b>${Math.abs(d)<1?"✓":money(Math.abs(d))+" "+CUR()}</b></div>`);}
+function saveCount(){if(val("ccAmt")===""){toast("اكتبي المبلغ الذي عددتِه");return;}const c=cashCompute().cash,a=numV("ccAmt");D.cashCounts.push({id:seq++,date:todayIso(),amount:a,system:Math.round(c*100)/100,note:val("ccNote").trim()});save();setV("ccAmt","");setV("ccNote","");closeDrawer();renderCashSheet();toast(Math.abs(a-c)<1?"الكاش مطابق ✓":"سُجّل الجرد، والفرق "+money(Math.abs(a-c))+" "+CUR());}
+function delCount(id){withUndo("حُذف الجرد",()=>{D.cashCounts=D.cashCounts.filter(x=>x.id!==id);});renderCashSheet();}
+function lastCountHtml(){const l=(D.cashCounts||[]).slice().sort((a,b)=>a.date<b.date||(a.date===b.date&&a.id<b.id)?1:-1).slice(0,3);if(!l.length)return "";
+  return `<div class="st2">آخر جرد للكاش</div><div class="rows">${l.map(x=>{const d=x.amount-x.system;return `<div class="rw cm"><span class="c2 m">${dAr(x.date)}</span><span class="c1 el">عددتِ ${money(x.amount)}، وفي البرنامج ${money(x.system)}${x.note?"، "+esc(x.note):""}</span><span class="cn">${Math.abs(d)<1?'<span class="pill okp">مطابق</span>':`<span class="num ${d>0?"up":"dn"}">${d>0?"+":"−"}${money(Math.abs(d))}</span>`}</span><span class="bal"></span><span class="act"><button class="ib del ro-hide" onclick="delCount(${x.id})" aria-label="حذف الجرد" title="حذف">${ic("trash")}</button></span></div>`;}).join("")}</div>`;}
+
+/* ---------- INVESTMENT ---------- */
+let invY="all";
+function investData(){const t=todayIso(),ys=yearsInData(),s=new Date(ys[0],0,1,12),e=pIso(addDays(t,1)),op=opExpenses().filter(x=>x.date<=t),cx=capexExpenses().filter(x=>x.date<=t);
+  const known=new Set(D.units.map(u=>u.name));
+  const units=D.units.map(u=>{const r=unitRangeStats(u.name,s,e),inv=sumAmt(cx.filter(x=>x.unit===u.name)),dir=sumAmt(op.filter(x=>x.unit===u.name));return {name:u.name,inv,net:r.net,dir,con:r.net-dir};});
+  const shared=cx.filter(x=>!known.has(x.unit)),gen=op.filter(x=>!known.has(x.unit));
+  const years=ys.map(y=>{const a=new Date(y,0,1,12),z=new Date(y+1,0,1,12),r=rangeStats(a,z<e?z:e),c=sumAmt(cx.filter(x=>+x.date.slice(0,4)===y)),o=sumAmt(op.filter(x=>+x.date.slice(0,4)===y));return {y,net:r.net,op:o,profit:r.net-o,cx:c};});
+  const T=k=>years.reduce((q,r)=>q+r[k],0);
+  return {units,shared:sumAmt(shared),general:sumAmt(gen),years,inv:T("cx"),profit:T("profit"),list:cx.sort((a,b)=>a.date<b.date?1:-1)};}
+VIEWS.invest=function(){return pgFrame("الاستثمار والتأسيس","التجهيزات والأصول، منفصلة عن مصاريف التشغيل",`<button class="b1 ro-hide ph-new" onclick="openNewInvest()">${ic("plus")}استثمار جديد</button>`,`<div class="pg-list" id="ivPage"></div>`);};
+AFTER.invest=function(){renderInvest();};
+function openNewInvest(){openNewExpense();document.getElementById("eCat").value="تجهيزات";toggleCatCustom();catChips();document.getElementById("expTitle").textContent="استثمار جديد";}
+function renderInvest(){const d=investData(),ys=d.years.filter(r=>r.cx||r.net),L=d.list.filter(x=>invY==="all"||x.date.slice(0,4)===invY),N=v=>`<span class="num ${v<0?"dn":""}">${money(v)}</span>`;
+  const rec=u=>u.inv>0?(u.con>=u.inv?'<span class="pill okp">استُرد</span>':`<span class="num">${pct(Math.max(0,u.con)/u.inv*100)}</span>`):'<span class="m">لا استثمار</span>';
+  document.getElementById("ivPage").innerHTML=`<div class="sum">${sumCard("مجموع الاستثمار",money(d.inv)+" "+cur())}${sumCard("الربح التشغيلي منذ البداية",money(d.profit)+" "+cur())}${sumCard("المتبقي بعد الاستثمار",money(d.profit-d.inv)+" "+cur())}</div>
+  <div class="st2">سنة بسنة</div><div class="rows scr"><div class="rw iv h"><span>السنة</span><span>الدخل الصافي</span><span>مصاريف التشغيل</span><span>الربح التشغيلي</span><span>الاستثمار</span><span>المتبقي</span></div>${ys.map(r=>`<div class="rw iv"><b>${r.y}</b>${N(r.net)}${N(r.op)}${N(r.profit)}${N(r.cx)}${N(r.profit-r.cx)}</div>`).join("")}</div>
+  <div class="st2">شقة بشقة، منذ البداية</div><div class="rows scr"><div class="rw iv h"><span>الشقة</span><span>الدخل الصافي</span><span>مصاريفها المباشرة</span><span>مساهمتها</span><span>الاستثمار فيها</span><span>ما استُرد منه</span></div>${d.units.map(u=>`<div class="rw iv"><b>${esc(u.name)}</b>${N(u.net)}${N(u.dir)}${N(u.con)}${N(u.inv)}<span>${rec(u)}</span></div>`).join("")}<div class="rw iv"><b>مشترك</b><span class="m"></span>${N(d.general)}<span class="m"></span>${N(d.shared)}<span class="m"></span></div></div>
+  <p class="hint">«مشترك» هو ما لم يُسجَّل على شقة بعينها، مثل الرواتب والنقل وتجهيز المخزن. والأرقام تشمل ما سُجّل في البرنامج فقط، فلا تدخل فيها كلفة الشراء أو التأثيث التي لم تُسجَّل.</p>
+  <div class="st2"><span>البنود</span><span class="sp"></span><span class="flt" style="margin:0"><select onchange="invY=this.value;renderInvest()" aria-label="السنة"><option value="all">كل السنوات</option>${[...new Set(d.list.map(x=>x.date.slice(0,4)))].map(y=>`<option ${y===invY?"selected":""}>${y}</option>`).join("")}</select></span></div>
+  <div class="rows">${L.length?L.map(e=>`<div class="rw cm k" onclick="openExpense('${e.id}')"><span class="c2 m">${dAr(e.date)}</span><span class="c1 el">${esc(e.desc||e.cat)}</span><span class="cn num">${money(e.amount)}</span><span class="bal m">${esc(e.unit)}</span><span></span></div>`).join(""):'<div class="empty">لا بنود</div>'}</div>`;
+  const M=v=>money(v)+" "+CUR();
+  document.getElementById("sheet").innerHTML=sheetHead("Investment","الاستثمار والتأسيس",`<div class="brow"><span class="blab">Invested<span class="ar">الاستثمار</span></span><span class="bval">${M(d.inv)}</span></div><div class="brow"><span class="blab">As of<span class="ar">بتاريخ</span></span><span class="bval">${dAr(todayIso())}</span></div>`)+`<hr class="rule">
+  <div class="sect"><span>By Year</span><span class="ar-in">سنة بسنة</span></div><div class="tbl"><table><thead><tr><th class="l">السنة</th><th>الدخل الصافي</th><th>مصاريف التشغيل</th><th>الربح التشغيلي</th><th>الاستثمار</th><th>المتبقي</th></tr></thead><tbody>${ys.map(r=>`<tr><td class="l">${r.y}</td><td>${money(r.net)}</td><td>${money(r.op)}</td><td class="net">${money(r.profit)}</td><td>${money(r.cx)}</td><td class="net">${money(r.profit-r.cx)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="sect"><span>By Unit</span><span class="ar-in">شقة بشقة</span></div><div class="tbl"><table><thead><tr><th class="l">الشقة</th><th>الدخل الصافي</th><th>مصاريفها المباشرة</th><th>مساهمتها</th><th>الاستثمار</th></tr></thead><tbody>${d.units.map(u=>`<tr><td class="l">${esc(u.name)}</td><td>${money(u.net)}</td><td>${money(u.dir)}</td><td class="net">${money(u.con)}</td><td>${money(u.inv)}</td></tr>`).join("")}<tr><td class="l">مشترك</td><td></td><td>${money(d.general)}</td><td></td><td>${money(d.shared)}</td></tr></tbody></table></div>
+  <div class="sect"><span>Items</span><span class="ar-in">البنود</span></div><div class="tbl"><table><tbody>${L.map(e=>`<tr><td class="l">${fmtDMY(e.date)}</td><td class="l">${esc(e.unit)}</td><td class="l" style="white-space:normal">${esc(e.desc||e.cat)}</td><td class="net">${M(e.amount)}</td></tr>`).join("")}</tbody></table></div>${sheetFoot()}`;fit();}
+
+/* ---------- DATA CHECK ---------- */
+function dataChecks(){const out=[],t=todayIso(),live=D.bookings.filter(b=>statusOf(b)!=="cancelled"),L=x=>"<bdi>"+x+"</bdi>",name=b=>L(esc(b.unit))+"، "+L(esc(b.guest));
+  const add=(lvl,title,why,items,fix)=>{if(items.length)out.push({lvl,title,why,items,fix});};
+  const bi=b=>[name(b)+"، "+dAr(b.ci)+" إلى "+dAr(b.co),`openBooking(${b.id})`],ei=e=>[esc(e.cat)+"، "+L(esc(e.unit))+"، "+dAr(e.date)+"، "+L(money(e.amount)+" "+CUR())+(e.desc?"، "+L(esc(e.desc.slice(0,40))):""),`openExpense('${e.id}')`];
+  const ov=[];D.units.forEach(u=>{const l=live.filter(b=>b.unit===u.name).sort((a,b)=>a.ci<b.ci?-1:1);for(let i=1;i<l.length;i++)if(l[i].ci<l[i-1].co)ov.push([name(l[i-1])+" يتداخل مع "+L(esc(l[i].guest))+" يوم "+dAr(l[i].ci),`openBooking(${l[i].id})`]);});
+  add(1,"حجوزات متداخلة في الشقة نفسها","ليلة واحدة محسوبة لضيفين.",ov);
+  add(1,"مصاريف مغادرة على تاريخ قديم","تغيّر موعد المغادرة وبقي التنظيف والغسيل على الموعد السابق.",live.filter(autoStale).map(bi),["تصحيح التواريخ","fixAuto()"]);
+  add(1,"حجوزات بلا سعر","لا تظهر في الدخل.",live.filter(b=>!(b.rate>0)).map(bi));
+  add(1,"مصاريف بلا مبلغ","تنتظر إدخال المبلغ.",D.expenses.filter(e=>!(e.amount>0)).map(ei));
+  const c=cashCompute(),neg=[];let on=null;const de={};c.events.forEach(e=>de[e.date]=e.cashBal);Object.keys(de).sort().forEach(d=>{if(de[d]<0){if(!on){on=[d,d,de[d]];neg.push(on);}on[1]=d;on[2]=Math.min(on[2],de[d]);}else on=null;});
+  add(1,"الكاش تحت الصفر","غير ممكن فعلياً: تاريخ دفع غير دقيق أو دخل لم يُسجَّل.",neg.map(n=>["من "+dAr(n[0])+" إلى "+dAr(n[1])+"، أدنى رصيد "+'<bdi dir="ltr">'+money(n[2])+"</bdi>","setView('cash')"]));
+  const seen={},dup=[];D.expenses.forEach(e=>{if(e.auto||!(e.amount>=300))return;const k=[e.date,e.unit,e.cat,e.amount,arN(e.desc)].join("|");if(seen[k])dup.push(ei(e));seen[k]=1;});
+  add(2,"مصاريف قد تكون مكررة","التاريخ والشقة والفئة والمبلغ والبيان متطابقة.",dup);
+  add(2,"حجوزات حديثة بلا عدد ضيوف","يُحسب تصريح السلطات على ضيف واحد.",live.filter(b=>!(+b.guestCount>0)&&b.co>=addDays(t,-30)).sort((a,b)=>a.ci<b.ci?1:-1).map(bi));
+  add(2,"تركيب مسجّل كصيانة","إن كان تركيب جهاز جديد فهو استثمار، وليس صيانة.",(D.maintenance||[]).filter(m=>m.status==="done"&&m.cost>0&&/instal|تركيب/i.test(m.issue||"")).map(m=>[L(esc(m.issue))+"، "+L(esc(m.unit))+"، "+dAr(m.date)+"، "+L(money(m.cost)+" "+CUR()),`toCapex(${m.id})`,"نقل إلى الاستثمار"]));
+  add(2,"مصاريف في فئة «أخرى»","تصنيفها يجعل التحليل أدق.",D.expenses.filter(e=>e.cat==="أخرى").map(ei));
+  return out;}
+VIEWS.check=function(){const l=dataChecks();return `<div class="pg"><div class="pg-h"><div><h2>فحص البيانات</h2><p>${l.length?"اضغطي على أي سطر لفتحه وتصحيحه":"راجع البرنامج الحجوزات والمصاريف والكاش"}</p></div></div>
+  ${l.length?l.map((x,i)=>`<div class="ck"><div class="ckh"><span class="dot" style="background:${x.lvl===1?"var(--red)":"#D98A00"}"></span><div><b>${x.title} (${x.items.length})</b><small>${x.why}</small></div>${x.fix?`<button class="b1 ro-hide" onclick="${x.fix[1]}">${x.fix[0]}</button>`:""}</div>${x.items.slice(0,6).map(it=>`<button class="cki" onclick="${it[1]}"><span>${it[0]}</span><span class="go">${it[2]||"فتح"}</span></button>`).join("")}${x.items.length>6?`<details><summary>بقية السطور (${x.items.length-6})</summary>${x.items.slice(6).map(it=>`<button class="cki" onclick="${it[1]}"><span>${it[0]}</span><span class="go">${it[2]||"فتح"}</span></button>`).join("")}</details>`:""}</div>`).join(""):`<div class="rows"><div class="empty">${ic("check")}<br>كل شيء سليم</div></div>`}</div>`;};
+function fixAuto(){withUndo("صُحّحت تواريخ مصاريف المغادرة",()=>{D.bookings.filter(autoStale).forEach(alignAuto);});runAutoKeepUndo();setView("check");}
+function runAutoKeepUndo(){const u=_undo;runAutoExpenses();_undo=u;}
+/* an installed asset leaves the maintenance log and becomes one investment entry; the amount is unchanged */
+function toCapex(id){if(READONLY)return;const m=D.maintenance.find(x=>x.id===id);if(!m||!confirm("نقل «"+m.issue+"» ("+money(m.cost)+" "+CUR()+") من الصيانة إلى الاستثمار؟ المبلغ والتاريخ لا يتغيّران."))return;
+  withUndo("نُقل إلى الاستثمار",()=>{D.expenses.push({id:seq++,serial:Math.max(0,...D.expenses.map(e=>e.serial||0))+1,date:m.date,unit:m.unit,cat:"تجهيزات",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,needsAmount:false,spread:null});m.cost=0;m.note="التكلفة مسجّلة في الاستثمار";});setView("check");}
+
 /* settings: data and backup card */
 function dataCardHtml(){const l=!!window.showOpenFilePicker;return `<div class="sect2" style="margin-top:0">البيانات والنسخ الاحتياطي</div><div class="dcard"><p>${D.bookings.length} حجزاً و${D.expenses.length} مصروفاً محفوظة على هذا الجهاز${fileHandle?" وفي الملف المرتبط":""}.</p>
   ${l?`<button class="b2" onclick="linkFile()">ربط ملف البيانات</button>`:""}${fileHandle?`<button class="b2" onclick="syncFile(true)">تحديث من الملف</button>`:""}<button class="b2" onclick="backup()">تنزيل نسخة</button><button class="b2" onclick="document.getElementById('restoreFile').click()">فتح نسخة محفوظة</button><button class="b2" onclick="document.getElementById('csvInput').click()">استيراد حجوزات CSV</button><button class="b2" onclick="document.getElementById('expCsvInput').click()">استيراد مصاريف CSV</button><button class="b2" onclick="setPassword()">قفل الدخول بكلمة مرور</button></div>`;}
 function dangerCardHtml(){return `<div class="sect2">حذف البيانات</div><div class="dcard"><p>لا يمكن التراجع عن هذه الخطوات. تُنزَّل نسخة احتياطية تلقائياً قبل الحذف.</p><button class="b3" onclick="deleteAllBookings()">حذف كل الحجوزات</button><button class="b3" onclick="deleteAllExpenses()">حذف كل المصاريف</button><button class="b3" onclick="deleteAllMaintenance()">حذف كل مهام الصيانة</button></div>`;}
 
 load();D.month=todayIso().slice(0,7);loadFileHandle();applyBiz();renderNav();bootApp();autoExpTick();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 
 /* =========================================================
@@ -2683,7 +2772,7 @@ VIEWS.expan=function(){
     <div class="field"><label>الشهر</label><select id="eaM" onchange="renderExpAn()" data-ro-ok><option value="">كل الأشهر</option>${MONTHS_AR.map((m,i)=>`<option value="${i}">${m}</option>`).join("")}</select></div>
     <button class="btn btn-nav" style="width:100%;margin-top:8px" onclick="window.print()" data-ro-ok>طباعة أو PDF</button>
     <button class="io-btn" style="width:100%;margin-top:8px" onclick="expAnCSV()" data-ro-ok>تصدير CSV</button>
-    <p class="hint" style="margin-top:12px;line-height:1.9">الصيانة المنجزة تدخل في الحساب مصروفاً. والسنديك يظهر موزّعاً على أشهر السنة. مصاريف «عام» لا تُنسب لشقة بعينها.</p>
+    <p class="hint" style="margin-top:12px;line-height:1.9">هذه الصفحة لمصاريف التشغيل. التجهيزات استثمار وتظهر وحدها في آخر الصفحة. الصيانة المنجزة تدخل في الحساب مصروفاً. والسنديك يظهر موزّعاً على أشهر السنة. مصاريف «عام» لا تُنسب لشقة بعينها.</p>
   </aside><div class="canvas"><div class="sheet" id="sheet"></div></div></div>`;
 };
 AFTER.expan=function(){
@@ -2696,12 +2785,12 @@ AFTER.expan=function(){
 };
 function renderExpAn(){
   const yv=val("eaY"),uv=val("eaU"),mv=val("eaM");
-  const all=acctExpenses();
+  const every=acctExpenses(),all=every.filter(e=>!isCapex(e));
   const inScope=(e,y)=>{const d=e.date||"";if(y!=="all"&&d.slice(0,4)!==String(y))return false;if(mv!==""&&(+d.slice(5,7)-1)!==+mv)return false;if(uv&&e.unit!==uv)return false;return true;};
   const L=all.filter(e=>inScope(e,yv));
   const P=yv!=="all"?all.filter(e=>inScope(e,String(+yv-1))):[];
   const sum=a=>a.reduce((s,e)=>s+(Number(e.amount)||0),0);
-  const total=sum(L),ptotal=sum(P);
+  const total=sum(L),ptotal=sum(P);const capL=every.filter(e=>isCapex(e)&&inScope(e,yv)).sort((a,b)=>b.amount-a.amount),capT=sum(capL);
   const pairs=_scopePairs(yv,mv);const rev=_revFor(pairs,uv);
   const ppairs=yv!=="all"?_scopePairs(String(+yv-1),mv):[];const prev=_revFor(ppairs,uv);
   const periodAr=(yv==="all"?"كل السنوات":yv)+(mv!==""?" · "+MONTHS_AR[+mv]:"");
@@ -2738,7 +2827,7 @@ function renderExpAn(){
   eaCsvRows=L.slice().sort((a,b)=>a.date<b.date?-1:1);
   const months=new Set(L.map(e=>e.date.slice(0,7))).size||1;
   const kp=(v,en,ar)=>`<div class="kpi"><div class="v">${v}</div><div class="l">${en}<span class="ar">${ar}</span></div></div>`;
-  const kpis=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)">${kp(money(total)+'<span class="c"> '+CUR()+'</span>',"Total","إجمالي المصاريف")}${kp(money(total/months)+'<span class="c"> '+CUR()+'</span>',"Monthly Avg","المتوسط الشهري")}${kp(rev.gross>0&&uv!=="عام"?pct(total/rev.gross*100):"—","% of Revenue","نسبة المصاريف من الدخل")}${kp(rev.nights>0&&uv!=="عام"?money(total/rev.nights)+'<span class="c"> '+CUR()+'</span>':"—","Cost / Night","التكلفة لكل ليلة محجوزة")}</div>`;
+  const kpis=`<div class="kpis" style="grid-template-columns:repeat(4,1fr)">${kp(money(total)+'<span class="c"> '+CUR()+'</span>',"Operating Costs","مصاريف التشغيل")}${kp(money(total/months)+'<span class="c"> '+CUR()+'</span>',"Monthly Avg","المتوسط الشهري")}${kp(rev.gross>0&&uv!=="عام"?pct(total/rev.gross*100):"—","% of Revenue","نسبة التشغيل من الدخل")}${kp(rev.nights>0&&uv!=="عام"?money(total/rev.nights)+'<span class="c"> '+CUR()+'</span>':"—","Cost / Night","التكلفة لكل ليلة محجوزة")}</div>`;
   const cmp=yv!=="all"&&ptotal>0?`<div class="brow"><span class="blab">vs ${+yv-1}<span class="ar">مقارنة بالسنة السابقة</span></span><span class="bval">${_delta(total,ptotal)}</span></div>`:"";
   document.getElementById("sheet").innerHTML=sheetHead("Expense Analysis","تحليل المصاريف",`<div class="brow"><span class="blab">Period<span class="ar">الفترة</span></span><span class="bval">${periodAr}<span class="ar">${esc(scopeAr)}</span></span></div>${cmp}`)
    +`<hr class="rule">${kpis}`
@@ -2750,7 +2839,8 @@ function renderExpAn(){
    <div class="sect"><span>By Unit</span><span class="ar-in">حسب الشقة</span></div><div class="tbl"><table><thead><tr><th class="l">Unit<span class="ar">الشقة</span></th><th>Expenses<span class="ar">المصاريف</span></th><th>Share<span class="ar">النسبة</span></th><th>Per Night<span class="ar">لكل ليلة</span></th><th>% of Unit Revenue<span class="ar">من دخل الشقة</span></th><th class="l">Top Category<span class="ar">أعلى فئة</span></th></tr></thead><tbody>${unitRows}</tbody></table></div>
    <div class="sect"><span>Top Items</span><span class="ar-in">أعلى البنود (مجمّعة بالبيان)</span></div><div class="tbl"><table><thead><tr><th class="l">Item<span class="ar">البند</span></th><th class="l">Category<span class="ar">الفئة</span></th><th>Entries<span class="ar">العدد</span></th><th>Total<span class="ar">المجموع</span></th><th>Share<span class="ar">النسبة</span></th></tr></thead><tbody>${topRows}</tbody></table></div>
    <div class="sect"><span>Largest Entries</span><span class="ar-in">أكبر المصاريف المفردة</span></div><div class="tbl"><table><thead><tr><th class="l">Date<span class="ar">التاريخ</span></th><th class="l">Unit<span class="ar">الشقة</span></th><th class="l">Category<span class="ar">الفئة</span></th><th class="l">Description<span class="ar">البيان</span></th><th>Amount<span class="ar">المبلغ</span></th></tr></thead><tbody>${bigRows}</tbody></table></div>`
-   :`<p style="text-align:center;color:var(--muted);padding:40px 0">لا مصاريف في هذه الفترة.</p>`)
+   :`<p style="text-align:center;color:var(--muted);padding:40px 0">لا مصاريف تشغيل في هذه الفترة.</p>`)
+   +(capL.length?`<div class="sect"><span>Investment (not in operating costs)</span><span class="ar-in">استثمار وتأسيس، خارج المجموع أعلاه</span></div><div class="tbl"><table><tbody>${capL.slice(0,12).map(e=>`<tr><td class="l">${fmtShort(e.date)}</td><td class="l">${esc(e.unit)}</td><td class="l" style="white-space:normal">${esc((e.desc||"").slice(0,60))}</td><td class="net">${money(e.amount)} ${CUR()}</td></tr>`).join("")}</tbody><tfoot><tr><td class="l" colspan="3">المجموع (${capL.length})</td><td>${money(capT)} ${CUR()}</td></tr></tfoot></table></div>`:"")
    +sheetFoot();
   fit();
 }
@@ -2775,7 +2865,7 @@ function computeInsights(y){
   const rS=_addDays(refEnd,-90),pS=_addDays(refEnd,-180);const ys=new Date(y,0,1,12);
   const yb=D.bookings.filter(b=>b.ci&&b.ci.slice(0,4)===String(y));
   const live=yb.filter(b=>statusOf(b)!=="cancelled");
-  const allExp=acctExpenses();
+  const allExp=opExpenses();
   const stats=[];const declines=[];
   D.units.forEach(u=>{
     const yr=unitRangeStats(u.name,ys,refEnd);
@@ -2832,7 +2922,7 @@ function computeInsights(y){
   const yRev=rangeStats(ys,refEnd);
   if(yRev.gross>0&&yTot>0){
     const ratio=yTot/yRev.gross*100;
-    if(ratio>=45)out.push(_al(ratio>=60?"high":"med","المصاريف مرتفعة عموماً","المصاريف "+ratio.toFixed(0)+"% من الدخل الإجمالي ("+money(yTot)+" من "+money(yRev.gross)+" "+CUR()+").",["ارتفاع التنظيف والتشغيل مع كثرة الحجوزات القصيرة","رواتب ومصاريف ثابتة موزّعة على دخل منخفض"],["افتحي صفحة تحليل المصاريف وانظري أعلى 3 فئات","اطلبي عروض أسعار بديلة للبنود الكبيرة","ارفعي الدخل بزيادة الإشغال قبل خفض المصاريف"]));
+    if(ratio>=45)out.push(_al(ratio>=60?"high":"med","مصاريف التشغيل مرتفعة عموماً","مصاريف التشغيل "+ratio.toFixed(0)+"% من الدخل الإجمالي ("+money(yTot)+" من "+money(yRev.gross)+" "+CUR()+").",["ارتفاع التنظيف والتشغيل مع كثرة الحجوزات القصيرة","رواتب ومصاريف ثابتة موزّعة على دخل منخفض"],["افتحي صفحة تحليل المصاريف وانظري أعلى 3 فئات","اطلبي عروض أسعار بديلة للبنود الكبيرة","ارفعي الدخل بزيادة الإشغال قبل خفض المصاريف"]));
   }
   // category spike: last full month vs previous 3 months
   const lm=new Date(ref.getFullYear(),ref.getMonth()-1,1,12);
@@ -2910,13 +3000,13 @@ function renderInsights(){
   const withInc=mon.filter(m=>m.gross>0&&m.i<=_lastM);
   const best=withInc.slice().sort((a,b)=>b.gross-a.gross)[0],worst=withInc.slice().sort((a,b)=>a.gross-b.gross)[0];
   const ust=D.units.map(u=>({u:u.name,r:unitRangeStats(u.name,ys,ye)})).filter(x=>x.r.nights>0).sort((a,b)=>b.r.RevPAR-a.r.RevPAR);
-  const expY=acctExpenses().filter(e=>e.date.slice(0,4)===String(y));const expT=expY.reduce((s,e)=>s+e.amount,0);
+  const expY=opExpenses().filter(e=>e.date.slice(0,4)===String(y));const expT=expY.reduce((s,e)=>s+e.amount,0);
   const cc={};expY.forEach(e=>cc[e.cat]=(cc[e.cat]||0)+e.amount);const topc=Object.keys(cc).sort((a,b)=>cc[b]-cc[a]).slice(0,3);
   const net=withInc.length?agg.net:0;
   const facts=[];
   if(withInc.length){
     facts.push("الدخل الإجمالي "+money(agg.gross)+" "+CUR()+" والصافي بعد عمولات المنصات "+money(agg.net)+" "+CUR()+" من "+money(agg.nights)+" ليلة محجوزة.");
-    if(expT>0)facts.push("المصاريف "+money(expT)+" "+CUR()+" ("+(agg.gross>0?(expT/agg.gross*100).toFixed(0):0)+"% من الدخل الإجمالي)، وبذلك يكون صافي الربح التقريبي "+money(agg.net-expT)+" "+CUR()+".");
+    if(expT>0)facts.push("مصاريف التشغيل "+money(expT)+" "+CUR()+" ("+(agg.gross>0?(expT/agg.gross*100).toFixed(0):0)+"% من الدخل الإجمالي)، وبذلك يكون الربح التشغيلي "+money(agg.net-expT)+" "+CUR()+".");
     if(best&&worst&&best.i!==worst.i)facts.push("أعلى شهر دخلاً "+MONTHS_AR[best.i]+" ("+money(best.gross)+") وأضعفها "+MONTHS_AR[worst.i]+" ("+money(worst.gross)+").");
     if(ust.length>1)facts.push("أفضل شقة من حيث الدخل لكل ليلة متاحة: "+ust[0].u+" ("+money(ust[0].r.RevPAR)+")، وأضعفها "+ust[ust.length-1].u+" ("+money(ust[ust.length-1].r.RevPAR)+").");
     if(topc.length)facts.push("أعلى فئات المصاريف: "+topc.map(c=>c+" "+money(cc[c])).join("، ")+".");
