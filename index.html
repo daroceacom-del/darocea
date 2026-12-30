@@ -706,6 +706,7 @@ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Pr
   .modal.ask{z-index:400;align-items:center;padding:14px;}.modal.ask .mbox{max-width:420px;}
   .cdot{width:10px;height:10px;border-radius:50%;background:#D98A00;flex-shrink:0;}.cdot.ok{background:#4CC27A;}.cdot.sv{background:#9FB3C6;}
   body:not(.cloud) .cdot{display:none;}body.cloud .no-cloud{display:none!important;}
+  .steps{text-align:start;list-style-position:inside;font-size:15px;line-height:1.7;color:var(--navy);font-weight:700;margin:0 0 10px;}.steps li{padding:11px 0;border-top:1px solid var(--line);}.steps a{color:var(--navy);text-decoration:underline;text-underline-offset:4px;}.steps small{display:block;font-weight:500;font-size:13px;color:var(--muted);}.steps input{width:100%;border:1px solid #D5DBE3;border-radius:10px;padding:12px;font-size:16px;margin-top:8px;min-height:48px;}#ghMsg{font-size:14px;font-weight:700;line-height:1.7;margin-bottom:8px;}#cloudGate{overflow:auto;}.gbox{margin:auto;}
   #cloudGate{position:fixed;inset:0;z-index:350;background:#EEF0F4;display:flex;align-items:center;justify-content:center;padding:20px;}
   .gbox{background:#fff;border-radius:18px;padding:30px 24px;max-width:420px;text-align:center;box-shadow:0 12px 40px rgba(11,40,66,.12);}.gbox img{width:72px;border-radius:16px;}.gbox h2{color:var(--navy);font-size:21px;margin:14px 0 8px;}.gbox p{font-size:15px;line-height:1.9;color:#41505F;margin-bottom:14px;}.gbox .hint{font-size:12.5px;margin:14px 0 0;}
   #pdfBox td{white-space:nowrap;}#pdfBox .sheet td:nth-child(4),body[data-view="cash"] #pdfBox td:nth-child(2){white-space:normal;}
@@ -843,11 +844,11 @@ function defaultData(){
 }
 let READONLY=false;
 function load(){try{if(READONLY&&typeof SNAPSHOT_DATA!=="undefined"){D=JSON.parse(JSON.stringify(SNAPSHOT_DATA));}else{const raw=localStorage.getItem(LSKEY);if(raw){D=JSON.parse(raw);}}}catch(e){}migrate();}
-function migrate(){if(!D||!D.units||!D.bookings)D=defaultData();if(!D.expenses)D.expenses=[];D.expenses.forEach(e=>{if(CATRENAME[e.cat])e.cat=CATRENAME[e.cat];});if(D.autoExp&&D.autoExp.monthly)D.autoExp.monthly.forEach(it=>{if(CATRENAME[it.cat])it.cat=CATRENAME[it.cat];});if(D.expenseDefaults)Object.keys(CATRENAME).forEach(k=>{if(D.expenseDefaults[k]!==undefined&&D.expenseDefaults[CATRENAME[k]]===undefined){D.expenseDefaults[CATRENAME[k]]=D.expenseDefaults[k];delete D.expenseDefaults[k];}});if(!D.maintenance)D.maintenance=[];if(!D.gseq)D.gseq=1010;if(!D.channels)D.channels=JSON.parse(JSON.stringify(CH));CH=D.channels;Object.keys(CH).forEach(k=>{if(!CH[k].acct)CH[k].acct=(k==="Direct")?"cash":"bank";});D.units.forEach(u=>{if(!Array.isArray(u.photos))u.photos=u.photo?[u.photo]:[];u.photos=u.photos.map(p=>typeof p==="string"?{src:p,cat:"other"}:p);if(u.descFr==null)u.descFr="";if(!u.show)u.show={price:u.rate,disc:0,promoAr:"عرض خاص",promoEn:"Special offer",promoFr:"Offre spéciale"};});if(!D.auth)D.auth={enabled:false,hash:"",username:""};if(D.auth.username===undefined)D.auth.username="";D.units.forEach(u=>{if(u.liveDate===undefined)u.liveDate="";if(u.waterMeter===undefined)u.waterMeter="";if(u.elecMeter===undefined)u.elecMeter="";});if(!D.biz)D.biz={nameAr:"دار أوشيا",brandEn:"Dar Ocea",tagline:"نظام التسيير · Suite",subEn:"Seafront Residence · Tangier",subAr:"إقامة واجهة البحر · طنجة",phone:"+212 667 973 574",locEn:"Ghandouri, Tangier, Morocco",locAr:"حي الغندوري، طنجة، المغرب",owner:"حنان الجعادي (Hanan El Jaadi)",place:"دار أوشيا · حي الغندوري، طنجة",navy:"#0F3557",gold:"#C9A227"};D.bookings.forEach(b=>{if(!Array.isArray(b.extras))b.extras=[];if(b.guestId===undefined)b.guestId="";if(b.passport===undefined)b.passport="";if(b.phone===undefined)b.phone="";if(b.guestCount===undefined)b.guestCount="";if(b.nationality===undefined)b.nationality="";});D.expenses.forEach(e=>{if(e.paid===undefined)e.paid=true;if(!e.paidDate)e.paidDate=e.date;if(!e.method)e.method="نقداً";});if(!D.cashSettings)D.cashSettings={openingDate:(new Date().getFullYear())+"-01-01",openingCash:0,openingBank:0,minCash:0};if(D.cashSettings.minCash===undefined)D.cashSettings.minCash=D.cashSettings.openingCash||0;if(!D.cashTransfers)D.cashTransfers=[];if(!D.cashCounts)D.cashCounts=[];if(!D.expenseDefaults)D.expenseDefaults={"رواتب":4500,"إنترنت":500,"هاتف":59,"تنظيف":200,"تشغيل":200};if(!D.mtLeakFixed){D.maintenance.forEach(m=>{if(mtIsLeak(m.issue)&&m.priority!=="high")m.priority="high";});D.mtLeakFixed=true;}const ids=[...D.bookings,...(D.expenses||[]),...(D.maintenance||[]),...(D.cashTransfers||[]),...(D.cashCounts||[])].map(x=>x.id||0);seq=CLOUD?Date.now()*1000+Math.floor(Math.random()*900):Math.max(0,...ids)+1;}
+function migrate(){if(!D||!D.units||!D.bookings)D=defaultData();if(!D.month)D.month=todayIso().slice(0,7);if(!D.expenses)D.expenses=[];D.expenses.forEach(e=>{if(CATRENAME[e.cat])e.cat=CATRENAME[e.cat];});if(D.autoExp&&D.autoExp.monthly)D.autoExp.monthly.forEach(it=>{if(CATRENAME[it.cat])it.cat=CATRENAME[it.cat];});if(D.expenseDefaults)Object.keys(CATRENAME).forEach(k=>{if(D.expenseDefaults[k]!==undefined&&D.expenseDefaults[CATRENAME[k]]===undefined){D.expenseDefaults[CATRENAME[k]]=D.expenseDefaults[k];delete D.expenseDefaults[k];}});if(!D.maintenance)D.maintenance=[];if(!D.gseq)D.gseq=1010;if(!D.channels)D.channels=JSON.parse(JSON.stringify(CH));CH=D.channels;Object.keys(CH).forEach(k=>{if(!CH[k].acct)CH[k].acct=(k==="Direct")?"cash":"bank";});D.units.forEach(u=>{if(!Array.isArray(u.photos))u.photos=u.photo?[u.photo]:[];u.photos=u.photos.map(p=>typeof p==="string"?{src:p,cat:"other"}:p);if(u.descFr==null)u.descFr="";if(!u.show)u.show={price:u.rate,disc:0,promoAr:"عرض خاص",promoEn:"Special offer",promoFr:"Offre spéciale"};});if(!D.auth)D.auth={enabled:false,hash:"",username:""};if(D.auth.username===undefined)D.auth.username="";D.units.forEach(u=>{if(u.liveDate===undefined)u.liveDate="";if(u.waterMeter===undefined)u.waterMeter="";if(u.elecMeter===undefined)u.elecMeter="";});if(!D.biz)D.biz={nameAr:"دار أوشيا",brandEn:"Dar Ocea",tagline:"نظام التسيير · Suite",subEn:"Seafront Residence · Tangier",subAr:"إقامة واجهة البحر · طنجة",phone:"+212 667 973 574",locEn:"Ghandouri, Tangier, Morocco",locAr:"حي الغندوري، طنجة، المغرب",owner:"حنان الجعادي (Hanan El Jaadi)",place:"دار أوشيا · حي الغندوري، طنجة",navy:"#0F3557",gold:"#C9A227"};D.bookings.forEach(b=>{if(!Array.isArray(b.extras))b.extras=[];if(b.guestId===undefined)b.guestId="";if(b.passport===undefined)b.passport="";if(b.phone===undefined)b.phone="";if(b.guestCount===undefined)b.guestCount="";if(b.nationality===undefined)b.nationality="";});D.expenses.forEach(e=>{if(e.paid===undefined)e.paid=true;if(!e.paidDate)e.paidDate=e.date;if(!e.method)e.method="نقداً";});if(!D.cashSettings)D.cashSettings={openingDate:(new Date().getFullYear())+"-01-01",openingCash:0,openingBank:0,minCash:0};if(D.cashSettings.minCash===undefined)D.cashSettings.minCash=D.cashSettings.openingCash||0;if(!D.cashTransfers)D.cashTransfers=[];if(!D.cashCounts)D.cashCounts=[];if(!D.expenseDefaults)D.expenseDefaults={"رواتب":4500,"إنترنت":500,"هاتف":59,"تنظيف":200,"تشغيل":200};if(!D.mtLeakFixed){D.maintenance.forEach(m=>{if(mtIsLeak(m.issue)&&m.priority!=="high")m.priority="high";});D.mtLeakFixed=true;}const ids=[...D.bookings,...(D.expenses||[]),...(D.maintenance||[]),...(D.cashTransfers||[]),...(D.cashCounts||[])].map(x=>x.id||0);seq=(CLOUD||ghToken())?Date.now()*1000+Math.floor(Math.random()*900):Math.max(0,...ids)+1;}
 function save(){if(READONLY){toast("🔒 عرضٌ للاطّلاع فقط");return;}_undo=null;_store();writeFileMaybe();try{renderNav();}catch(e){}}
 function _store(){try{localStorage.setItem(LSKEY,JSON.stringify(D));return true;}catch(e){setTimeout(()=>toast("⚠︎ لم يُحفظ التعديل: ذاكرة المتصفح ممتلئة. نزّلي نسخة من الإعدادات."),50);return false;}}
 function backup(){const blob=new Blob([JSON.stringify(D)],{type:"application/json"});saveFile("DarOcea_Backup_"+todayIso()+".json",blob).then(ok=>{if(ok)toast("حُفظت النسخة الاحتياطية");});}
-document.getElementById("restoreFile").addEventListener("change",e=>{const inp=e.target;const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{let o=JSON.parse(r.result);if(o&&!o.units&&o.data&&o.data.units)o=o.data;if(o&&o.units&&o.bookings){const nE=Array.isArray(o.expenses)?o.expenses.length:0;const cur=(D&&D.expenses&&!(CLOUD&&!_cl.ready))?D.expenses.length:0;if(!nE&&cur&&!await uiConfirm("⚠ الملف المختار لا يحتوي أي مصروف، بينما في البرنامج الآن "+cur+" مصروفاً. الاستعادة ستستبدلها بملف بلا مصاريف. هل تتابع؟")){inp.value="";return;}if(CLOUD&&_cl.ready&&!(await uiConfirm("سيحلّ هذا الملف ("+o.bookings.length+" حجزاً و"+nE+" مصروفاً) محل بياناتك الحالية ("+D.bookings.length+" حجزاً و"+cur+" مصروفاً) على كل أجهزتك.\n\nهل تتابعين؟"))){inp.value="";return;}if(CLOUD)cloudImport(o);else{D=o;migrate();save();setView(CURRENT);}toast("✓ تمت الاستعادة: "+D.bookings.length+" حجزاً · "+D.expenses.length+" مصروفاً");}else toast("⚠︎ ملف غير صالح");}catch(err){toast("⚠︎ ملف غير صالح");}inp.value="";};r.readAsText(f);});
+document.getElementById("restoreFile").addEventListener("change",e=>{const inp=e.target;const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=async()=>{try{let o=JSON.parse(r.result);if(o&&!o.units&&o.data&&o.data.units)o=o.data;if(o&&o.units&&o.bookings){const nE=Array.isArray(o.expenses)?o.expenses.length:0;const cur=(D&&D.expenses&&!(CLOUD&&!_cl.ready))?D.expenses.length:0;if(!nE&&cur&&!await uiConfirm("⚠ الملف المختار لا يحتوي أي مصروف، بينما في البرنامج الآن "+cur+" مصروفاً. الاستعادة ستستبدلها بملف بلا مصاريف. هل تتابع؟")){inp.value="";return;}if(((CLOUD&&_cl.ready)||ghToken())&&!(await uiConfirm("سيحلّ هذا الملف ("+o.bookings.length+" حجزاً و"+nE+" مصروفاً) محل بياناتك الحالية ("+D.bookings.length+" حجزاً و"+cur+" مصروفاً) على كل أجهزتك.\n\nهل تتابعين؟"))){inp.value="";return;}if(CLOUD)cloudImport(o);else{D=o;migrate();save();setView(CURRENT);}toast("✓ تمت الاستعادة: "+D.bookings.length+" حجزاً · "+D.expenses.length+" مصروفاً");}else toast("⚠︎ ملف غير صالح");}catch(err){toast("⚠︎ ملف غير صالح");}inp.value="";};r.readAsText(f);});
 async function resetData(){if(!await uiConfirm("استعادة بيانات المثال؟ سيُستبدل ما لديك."))return;D=defaultData();save();setView(CURRENT);toast("تمت الاستعادة إلى المثال");}
 
 /* ---------- router ---------- */
@@ -1404,7 +1405,7 @@ function _idb(){return new Promise((res,rej)=>{const r=indexedDB.open(_IDB,1);r.
 async function idbSet(k,v){try{const db=await _idb();await new Promise((res,rej)=>{const tx=db.transaction("kv","readwrite");tx.objectStore("kv").put(v,k);tx.oncomplete=()=>res();tx.onerror=()=>rej(tx.error);});}catch(e){}}
 async function idbGet(k){try{const db=await _idb();return await new Promise((res)=>{const tx=db.transaction("kv","readonly");const g=tx.objectStore("kv").get(k);g.onsuccess=()=>res(g.result||null);g.onerror=()=>res(null);});}catch(e){return null;}}
 let _pulling=false,_linkState="none"; /* none | ok | ask | error */
-const _BASE="base";
+let _BASE="base";
 async function _fileOk(write){if(!fileHandle)return false;try{if(fileHandle.queryPermission){const m={mode:"readwrite"};let p=await fileHandle.queryPermission(m);if(p!=="granted"){if(!write)return false;p=await fileHandle.requestPermission(m);if(p!=="granted")return false;}}return true;}catch(e){return false;}}
 function _unwrap(txt){let o=JSON.parse(txt);if(o&&!o.units&&o.data&&o.data.units)o=o.data;return (o&&o.units&&o.bookings)?o:null;}
 function _paidMerge(fileD,localD){
@@ -1445,7 +1446,7 @@ function mergeData(base,local,file){
 }
 let _syncQ=Promise.resolve();
 function syncFile(ask){const run=()=>_syncNow(ask);_syncQ=_syncQ.then(run,run);return _syncQ;}
-async function _syncNow(ask){
+async function _syncNow(ask,tries){
   if(!fileHandle||READONLY)return false;
   if(!(await _fileOk(ask))){_setLink("ask");return false;}
   try{
@@ -1456,19 +1457,33 @@ async function _syncNow(ask){
       if(!o){_setLink("error");if(ask)toast("تعذّر قراءة ملف البيانات. لم يتغيّر شيء فيه.");return false;}
       const local=D;let merged;
       if(baseTxt)merged=mergeData(JSON.parse(baseTxt),local,o);else{_paidMerge(o,local);merged=o;}
+      merged.month=D.month;
       if(JSON.stringify(merged)!==JSON.stringify(D)){const had=[D.bookings.length,D.expenses.length].join();D=merged;migrate();_store();changed=true;if(had!==[D.bookings.length,D.expenses.length].join()||ask)toast("حُدّثت البيانات من الملف: "+D.bookings.length+" حجزاً و"+D.expenses.length+" مصروفاً");}
     }
-    const now=JSON.stringify(D);
+    const now=dataText();
     if(now!==txt){const w=await fileHandle.createWritable();await w.write(now);await w.close();}
-    await idbSet(_BASE,now);_setLink("ok");
+    await idbSet(_BASE,now);GH.err="";_setLink("ok");
     if(changed)refreshView();
+    if(fileHandle===ghHandle&&!GH.ok){GH.ok=true;setTimeout(autoExpTick,0);}
     return true;
-  }catch(e){_setLink("error");return false;}
+  }catch(e){if(e&&e.code==="conflict"&&(tries||0)<4){await new Promise(r=>setTimeout(r,400+Math.random()*900));return _syncNow(ask,(tries||0)+1);}GH.err=e&&e.code||"";_setLink("error");return false;}
 }
 /* redraw the page without wiping a form that is being filled in */
 function refreshView(){
   if(document.body.classList.contains("drawer-open")){const f={bookings:()=>refreshBk(),expenses:()=>renderExpSheet(),maintenance:()=>renderMtSheet(),cash:()=>renderCashSheet()}[CURRENT];if(f)f();}
   else setView(CURRENT);
+}
+async function adoptData(o,demo){
+    const paid=_paidMerge(o,D);
+    /* records that exist only on this device: ask before leaving them out */
+    const kb=b=>[b.unit,b.ci,b.co].join("|"),ke=e=>[e.date,e.unit,e.cat,Number(e.amount)].join("|");
+    const FB=new Set(o.bookings.map(kb)),FE=new Set((o.expenses||[]).map(ke));
+    const xb=D.bookings.filter(b=>!FB.has(kb(b))),xe=D.expenses.filter(e=>!e.auto&&!FE.has(ke(e)));
+    if(!demo&&(xb.length||xe.length)&&await uiConfirm("في هذا الجهاز "+xb.length+" حجزاً و"+xe.length+" مصروفاً غير موجودة في الملف.\n\nموافق: إضافتها إلى الملف.\nإلغاء: الاكتفاء بما في الملف.")){
+      let id=0;[D,o].forEach(s=>_LISTS.forEach(k=>(s[k]||[]).forEach(r=>{if(+r.id>id)id=+r.id;})));
+      xb.forEach(b=>o.bookings.push(Object.assign({},b,{id:++id})));xe.forEach(e=>o.expenses.push(Object.assign({},e,{id:++id})));
+    }
+    const mo=D.month;D=o;D.month=mo;migrate();_store();return paid;
 }
 async function linkFile(){
   if(!window.showOpenFilePicker){toast("هذا المتصفح لا يدعم ربط الملف. استعملي Chrome أو Edge على الحاسوب.");return;}
@@ -1478,18 +1493,9 @@ async function linkFile(){
     const p=await h.requestPermission({mode:"readwrite"});if(p!=="granted"){toast("لم يُسمح بالكتابة في الملف");return;}
     let o=null;try{o=_unwrap(await (await h.getFile()).text());}catch(e){}
     if(!o){toast("هذا ليس ملف بيانات دار أوشيا. لم يتغيّر شيء فيه.");return;}
-    const paid=_paidMerge(o,D);
-    /* records that exist only on this device: ask before leaving them out */
-    const kb=b=>[b.unit,b.ci,b.co].join("|"),ke=e=>[e.date,e.unit,e.cat,Number(e.amount)].join("|");
-    const FB=new Set(o.bookings.map(kb)),FE=new Set((o.expenses||[]).map(ke));
-    const xb=D.bookings.filter(b=>!FB.has(kb(b))),xe=D.expenses.filter(e=>!e.auto&&!FE.has(ke(e)));
-    if((xb.length||xe.length)&&await uiConfirm("في هذا الجهاز "+xb.length+" حجزاً و"+xe.length+" مصروفاً غير موجودة في الملف.\n\nموافق: إضافتها إلى الملف.\nإلغاء: الاكتفاء بما في الملف.")){
-      let id=0;[D,o].forEach(s=>_LISTS.forEach(k=>(s[k]||[]).forEach(r=>{if(+r.id>id)id=+r.id;})));
-      xb.forEach(b=>o.bookings.push(Object.assign({},b,{id:++id})));xe.forEach(e=>o.expenses.push(Object.assign({},e,{id:++id})));
-    }
+    const paid=await adoptData(o,isDemo());
     fileHandle=h;await idbSet("handle",h);
-    D=o;migrate();_store();
-    const w=await h.createWritable(),now=JSON.stringify(D);await w.write(now);await w.close();await idbSet(_BASE,now);
+    const w=await h.createWritable(),now=dataText();await w.write(now);await w.close();await idbSet(_BASE,now);
     _setLink("ok");setView(CURRENT);
     toast("رُبط الملف: "+D.bookings.length+" حجزاً و"+D.expenses.length+" مصروفاً"+(paid?"، مع حفظ "+paid+" علامة سداد":""));
   }catch(e){if(e&&e.name!=="AbortError")toast("تعذّر ربط الملف");}
@@ -1497,21 +1503,24 @@ async function linkFile(){
 async function writeFile(force){return syncFile(!!force);}
 async function pullFromFile(manual){return syncFile(!!manual);}
 let _wt=null;
-function writeFileMaybe(){if(CLOUD){cloudSoon();return;}if(!fileHandle)return;clearTimeout(_wt);_wt=setTimeout(()=>syncFile(false),250);}
+function writeFileMaybe(){if(CLOUD){cloudSoon();return;}if(!fileHandle)return;clearTimeout(_wt);_wt=setTimeout(()=>syncFile(false),fileHandle===ghHandle?1500:250);}
 async function saveToFile(){save();if(fileHandle){const ok=await syncFile(true);toast(ok?"حُفظ في الملف":"تعذّر الحفظ في الملف. البيانات محفوظة على هذا الجهاز.");}else backup();}
 function _setLink(s){_linkState=s;fileStatus();}
 function fileStatus(){
   const el=document.getElementById("fileStatus");if(!el)return;
   if(CLOUD){const T={ok:["ok","محفوظ على كل أجهزتك"],saving:["","جارٍ الحفظ…"],load:["","جارٍ التحديث…"],off:["warn","بلا اتصال. يُحفظ على هذا الجهاز ويُرسل لاحقاً"],wait:["warn","لم يُرسل بعد. سيُعاد تلقائياً"],full:["warn","المساحة ممتلئة. نزّلي نسخة من الإعدادات"]}[_cl.state];el.innerHTML='<div class="fs" style="margin:0"><span class="dot '+T[0]+'"></span><span>'+T[1]+"</span></div>";return;}
+  if(fileHandle===ghHandle){const off={offline:"بلا إنترنت. يُحفظ هنا ويُرسل عند عودته",auth:"انتهت صلاحية رمز الربط",none:"تعذّر الوصول إلى المستودع"}[GH.err]||"لم يُرسل بعد. سيُعاد تلقائياً",T=_linkState==="ok"?["ok","محفوظ على كل أجهزتك"]:_linkState==="load"?["","جارٍ التحديث…"]:["warn",off];
+    const g=document.getElementById("cloudDot");if(g)g.className="cdot "+({ok:"ok",load:"sv"}[_linkState]||"warn");
+    el.innerHTML='<div class="fs"><span class="dot '+T[0]+'"></span><span>'+T[1]+'</span></div><div class="fb">'+(GH.err==="auth"||GH.err==="none"?'<button class="p" onclick="openLink()">ربط من جديد</button>':'<button onclick="syncFile(true)">تحديث الآن</button>')+"</div>";return;}
   const canLink=!!window.showOpenFilePicker,nm=fileHandle?esc(fileHandle.name||"الملف"):"";
   let dot="",msg="",btn="";
   if(fileHandle&&_linkState==="ok"){dot="ok";msg="كل تعديل يُحفظ في "+nm;btn='<button class="p" onclick="saveToFile()">حفظ الآن</button>';}
   else if(fileHandle){dot="warn";msg=_linkState==="error"?"تعذّر الوصول إلى "+nm:"اضغطي «متابعة» للسماح بالحفظ في "+nm;btn='<button class="p" onclick="syncFile(true)">متابعة</button>'+(_linkState==="error"?'<button onclick="linkFile()">ربط من جديد</button>':'');}
-  else if(canLink){dot="warn";msg="محفوظ على هذا الحاسوب فقط";btn='<button class="p" onclick="linkFile()">ربط ملف البيانات</button>';}
-  else{dot="warn";msg="محفوظ على هذا الجهاز فقط";btn='<button class="p" onclick="document.getElementById(\'restoreFile\').click()">فتح ملف</button><button onclick="backup()">تنزيل نسخة</button>';}
+  else if(canLink){dot="warn";msg="محفوظ على هذا الحاسوب فقط";btn='<button class="p" onclick="openLink()">ربط أجهزتي</button>';}
+  else{dot="warn";msg="محفوظ على هذا الجهاز فقط";btn='<button class="p" onclick="openLink()">ربط أجهزتي</button>';}
   el.innerHTML='<div class="fs"><span class="dot '+dot+'"></span><span>'+msg+'</span></div><div class="fb">'+btn+'</div>';
 }
-async function loadFileHandle(){if(CLOUD){cloudStart();return;}const h=await idbGet("handle");if(h){fileHandle=h;_linkState="ask";}fileStatus();if(h)setTimeout(()=>syncFile(false),500);}
+async function loadFileHandle(){if(CLOUD){cloudStart();return;}if(ghToken()){fileHandle=ghHandle;_BASE="ghbase";document.body.classList.add("cloud","gh");_setLink("load");syncFile(false);return;}const h=await idbGet("handle");if(h){fileHandle=h;_linkState="ask";}fileStatus();if(h)setTimeout(()=>syncFile(false),500);}
 
 function calStepY(d){const p=val("calMonth").split("-").map(Number);document.getElementById("calMonth").value=(p[0]+d)+"-"+pad2(p[1]);renderCal();}
 function repStepY(d){const p=val("repMonth").split("-").map(Number);document.getElementById("repMonth").value=(p[0]+d)+"-"+pad2(p[1]);renderRep();}
@@ -2344,7 +2353,7 @@ function acctExpenses(){
 }
 function _newExp(o){return Object.assign({id:seq++,serial:Math.max(0,...D.expenses.map(e=>e.serial||0))+1,auto:true},o);}
 function runAutoExpenses(){
-  if(READONLY||!D||!D.bookings||(CLOUD&&!_cl.synced))return 0;
+  if(READONLY||!D||!D.bookings||(CLOUD&&!_cl.synced)||(!CLOUD&&ghToken()&&!GH.ok))return 0;
   const a=ensureAutoExp();
   const t=todayIso();let n=0;
   const pad=x=>String(x).padStart(2,"0");
@@ -2547,8 +2556,6 @@ async function mergeCopy(file){
   const L=A.bookings.slice(0,4).map(b=>"حجز "+b.unit+"، "+dAr(b.ci)).concat(A.expenses.slice(0,6).map(e=>e.cat+"، "+e.unit+"، "+dAr(e.date)+"، "+money(e.amount)));
   if(!(await uiConfirm("وجدتُ في النسخة ما ليس عندك هنا:\n"+A.bookings.length+" حجزاً، "+A.expenses.length+" مصروفاً، "+A.cashTransfers.length+" حوالة، "+A.maintenance.length+" مهمة صيانة.\n\n"+L.join("\n")+(n>L.length?"\n…":"")+"\n\nهل أضيفها؟")))return;
   withUndo("أُضيف "+n+" من النسخة الأخرى",()=>{Object.keys(A).forEach(l=>A[l].forEach(r=>D[l].push(Object.assign({},r,{id:seq++}))));});refreshView();}
-const SHARED_URL="https://claude.ai/artifact/YXneWiXFqs8kqHyL2efGZ8";
-function oldCopyNotice(){if(CLOUD||READONLY)return;gate('<h2>هذه النسخة القديمة</h2><p>ما تسجّلينه هنا يبقى على هذا الجهاز وحده. النسخة المشتركة واحدة على الجوال والآيباد والحاسوب.</p><a class="b1" style="text-decoration:none;width:100%" href="'+SHARED_URL+'">فتح النسخة المشتركة</a><button class="b2" style="width:100%;margin-top:9px" onclick="backup()">تنزيل ما سُجّل على هذا الجهاز</button><button class="b2" style="width:100%;margin-top:9px;border:0;color:var(--muted)" onclick="gate(\'\')">البقاء هنا للاطّلاع</button>');}
 
 /* =========================================================
    FAST ENTRY for touch: tap buttons, one-line entry, save-and-add
@@ -2612,6 +2619,44 @@ function smartGo(id){const e=document.getElementById(id),v=e.value.trim();if(!v)
     if(r.ci||r.date){setV("fIn",r.ci||r.date);setV("fOut",r.co||addDays(r.date,r.n||1));}onInDate();const q=r.amt||lastRate();if(q)setV("fRate",q);if(r.g)setV("fGuestCount",r.g);if(r.guest){setV("fGuest",r.guest);document.getElementById("dGuest").open=true;}updCalc();}
   else{openNewExpense();newExp();if(r.unit)document.getElementById("eUnit").value=r.unit;if(r.cat){const s=document.getElementById("eCat");if([...s.options].some(o=>o.value===r.cat))s.value=r.cat;}if(r.amt)setV("eAmount",r.amt);if(r.date){setV("eDate",r.date);setV("ePaidDate",r.date);}setV("eDesc",r.desc||"");}
   syncEntry();toast("راجعي ثم احفظي");}
+
+/* =========================================================
+   SHARED DATA through her own PRIVATE GitHub repository.
+   The key is typed by her on each device and stays there.
+   ========================================================= */
+const GH={owner:"daroceacom-del",repo:"darocea-data",path:"DarOcea.json",err:"",sha:null};
+const GH_NEW="https://github.com/new?name="+GH.repo+"&visibility=private",GH_KEY="https://github.com/settings/personal-access-tokens/new?name=DarOcea&target_name="+GH.owner+"&expires_in=365&contents=write";
+function ghToken(){try{return localStorage.getItem("darocea_gh")||"";}catch(e){return "";}}
+async function ghReq(path,o,token){o=o||{};let r;try{r=await fetch("https://api.github.com"+path,{method:o.method||"GET",cache:"no-store",headers:{Authorization:"Bearer "+(token||ghToken()),Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},body:o.body?JSON.stringify(o.body):undefined});}catch(e){throw {code:"offline"};}
+  if(r.status===401)throw {code:"auth"};if(r.status===404)throw {code:"none"};if(r.status===409||r.status===422)throw {code:"conflict"};if(!r.ok)throw {code:"http"+r.status};return r.json();}
+const _repo="/repos/"+GH.owner+"/"+GH.repo;
+function _b64(t){const b=new TextEncoder().encode(t);let s="";for(let i=0;i<b.length;i+=32768)s+=String.fromCharCode.apply(null,b.subarray(i,i+32768));return btoa(s);}
+function _unb64(t){return new TextDecoder().decode(Uint8Array.from(atob(t.replace(/\s/g,"")),c=>c.charCodeAt(0)));}
+async function ghRead(token){const f=await ghReq(_repo+"/contents/"+GH.path,null,token);GH.sha=f.sha;let c=f.content;if(!c&&f.size)c=(await ghReq(_repo+"/git/blobs/"+f.sha,null,token)).content;return _unb64(c);}
+async function ghWrite(text,token){const b={message:"تحديث "+new Date().toLocaleString("en-GB"),content:_b64(text)};if(GH.sha)b.sha=GH.sha;const r=await ghReq(_repo+"/contents/"+GH.path,{method:"PUT",body:b},token);GH.sha=r.content.sha;}
+const ghHandle={gh:true,name:"GitHub",getFile:async()=>({text:()=>ghRead()}),createWritable:async()=>{let t="";return {write:async x=>{t=x;},close:()=>ghWrite(t)};}};
+function isDemo(){return !!D&&D.bookings.length<12&&D.bookings.some(b=>b.guest==="ضيف ١");}
+function dataText(){return JSON.stringify(Object.assign({},D,{month:undefined}));}
+function openLink(){closeModals();gate('<h2>ربط أجهزتك</h2><p>مرة واحدة فقط على كل جهاز، ثم تصبح البيانات واحدة وتُحفظ وحدها.</p><ol class="steps"><li><a href="'+GH_NEW+'" target="_blank" rel="noopener">إنشاء مستودع خاص</a><small>اضغطي Create repository. تأكدي أن Private محدّدة.</small></li><li><a href="'+GH_KEY+'" target="_blank" rel="noopener">إنشاء رمز الربط</a><small>في Repository access اختاري Only select repositories ثم darocea-data، ثم Generate token، وانسخي الرمز.</small></li><li>الصقي الرمز هنا<input id="ghKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr" placeholder="github_pat_…"></li></ol><div id="ghMsg" class="dn"></div><button class="b1" id="ghGo" style="width:100%" onclick="ghConnect()">ربط هذا الجهاز</button><p class="hint">في الجهاز الثاني يكفي لصق الرمز. لا ترسلي الرمز لأحد ولا تكتبيه في أي محادثة.</p>'+(isDemo()?"":'<button class="b2" style="width:100%;border:0;color:var(--muted)" onclick="gate(\'\')">لاحقاً</button>'));}
+async function ghConnect(){const k=document.getElementById("ghKey").value.trim(),m=document.getElementById("ghMsg"),b=document.getElementById("ghGo");if(!k){m.textContent="الصقي الرمز أولاً";return;}
+  b.disabled=true;m.textContent="";b.textContent="جارٍ الربط…";const say=t=>{m.textContent=t;b.disabled=false;b.textContent="ربط هذا الجهاز";};
+  try{
+    const r=await ghReq(_repo,null,k);if(r.private!==true){say("المستودع darocea-data عام. اجعليه خاصاً (Private) أولاً، حتى لا يرى أحد بياناتك.");return;}
+    let txt=null;try{txt=await ghRead(k);}catch(e){if(e.code!=="none")throw e;}
+    if(txt===null){
+      if(isDemo()){say("المستودع فارغ. ابدئي بالربط من الحاسوب لأن بياناتك عليه، ثم اربطي هذا الجهاز.");return;}
+      if(!(await uiConfirm("سيبدأ الملف المشترك من بيانات هذا الجهاز:\n"+D.bookings.length+" حجزاً و"+D.expenses.length+" مصروفاً.\n\nهل هذه أحدث بيانات عندك؟"))){say("");return;}
+      GH.sha=null;const t=dataText();await ghWrite(t,k);localStorage.setItem("darocea_gh",k);await idbSet("ghbase",t);
+    }else{
+      const o=_unwrap(txt);if(!o){say("الملف في المستودع غير صالح");return;}
+      localStorage.setItem("darocea_gh",k);await adoptData(o,isDemo());const t=dataText();if(t!==txt)await ghWrite(t,k);await idbSet("ghbase",t);
+    }
+    fileHandle=ghHandle;_BASE="ghbase";document.body.classList.add("cloud","gh");GH.ok=true;migrate();_store();_setLink("ok");gate("");setView("home");autoExpTick();toast("تم الربط ✓");
+  }catch(e){say({auth:"الرمز غير صحيح أو انتهت صلاحيته",none:"لم أجد المستودع، أو لم تختاريه عند إنشاء الرمز",offline:"لا يوجد اتصال بالإنترنت",http403:"الرمز لا يسمح بالكتابة. أنشئيه من جديد من الرابط أعلاه",conflict:"حاولي مرة أخرى"}[e&&e.code]||"تعذّر الربط. حاولي مرة أخرى");}}
+function ghCopyKey(){navigator.clipboard.writeText(ghToken()).then(()=>toast("نُسخ الرمز. الصقيه في الجهاز الآخر، ولا ترسليه لأحد."),()=>toast("تعذّر النسخ"));}
+async function ghLeave(){if(!(await uiConfirm("فصل هذا الجهاز؟ تبقى البيانات عليه، ولا تتزامن بعدها.")))return;try{localStorage.removeItem("darocea_gh");}catch(e){}location.reload();}
+setInterval(()=>{if(fileHandle===ghHandle&&!document.hidden)syncFile(false);},40000);
+window.addEventListener("online",()=>{if(fileHandle===ghHandle)syncFile(false);});
 
 /* =========================================================
    PRO UI: icons, navigation, drawers, daily pages, search
@@ -2947,11 +2992,11 @@ async function toCapex(id){if(READONLY)return;const m=D.maintenance.find(x=>x.id
   withUndo("نُقل إلى الاستثمار",()=>{D.expenses.push({id:seq++,serial:Math.max(0,...D.expenses.map(e=>e.serial||0))+1,date:m.date,unit:m.unit,cat:"تجهيزات",desc:m.issue+(m.tech?" · "+m.tech:""),amount:Number(m.cost),method:m.method||"نقداً",paid:true,paidDate:m.date,needsAmount:false,spread:null});m.cost=0;m.note="التكلفة مسجّلة في الاستثمار";});setView("check");}
 
 /* settings: data and backup card */
-function dataCardHtml(){const l=!CLOUD&&!!window.showOpenFilePicker;return `<div class="sect2" style="margin-top:0">البيانات والنسخ الاحتياطي</div><div class="dcard"><p>${D.bookings.length} حجزاً و${D.expenses.length} مصروفاً محفوظة على ${CLOUD?"كل أجهزتك":"هذا الجهاز"+(fileHandle?" وفي الملف المرتبط":"")}.</p>
-  ${l?`<button class="b2" onclick="linkFile()">ربط ملف البيانات</button>`:""}${fileHandle?`<button class="b2" onclick="syncFile(true)">تحديث من الملف</button>`:""}<button class="b2" onclick="backup()">تنزيل نسخة</button><button class="b2" onclick="document.getElementById('restoreFile').click()">فتح نسخة محفوظة</button>${CLOUD?`<button class="b1" onclick="document.getElementById('mergeFile').click()">إضافة ما سُجّل على جهاز آخر</button>`:""}<button class="b2" onclick="document.getElementById('csvInput').click()">استيراد حجوزات CSV</button><button class="b2" onclick="document.getElementById('expCsvInput').click()">استيراد مصاريف CSV</button><button class="b2" onclick="setPassword()">قفل الدخول بكلمة مرور</button></div>`;}
+function dataCardHtml(){const l=!CLOUD&&!!window.showOpenFilePicker;return `<div class="sect2" style="margin-top:0">البيانات والنسخ الاحتياطي</div><div class="dcard"><p>${D.bookings.length} حجزاً و${D.expenses.length} مصروفاً محفوظة على ${CLOUD||ghToken()?"كل أجهزتك":"هذا الجهاز"+(fileHandle?" وفي الملف المرتبط":"")}.</p>
+  ${CLOUD?"":ghToken()?`<button class="b1" onclick="ghCopyKey()">نسخ رمز الربط لجهاز آخر</button><button class="b2" onclick="ghLeave()">فصل هذا الجهاز</button>`:`<button class="b1" onclick="openLink()">ربط أجهزتي</button>`}${l&&!ghToken()?`<button class="b2" onclick="linkFile()">ربط ملف على الحاسوب</button>`:""}${fileHandle?`<button class="b2" onclick="syncFile(true)">تحديث من الملف</button>`:""}<button class="b2" onclick="backup()">تنزيل نسخة</button><button class="b2" onclick="document.getElementById('restoreFile').click()">فتح نسخة محفوظة</button>${CLOUD||ghToken()?`<button class="b2" onclick="document.getElementById('mergeFile').click()">إضافة ما سُجّل على جهاز آخر</button>`:""}<button class="b2" onclick="document.getElementById('csvInput').click()">استيراد حجوزات CSV</button><button class="b2" onclick="document.getElementById('expCsvInput').click()">استيراد مصاريف CSV</button><button class="b2" onclick="setPassword()">قفل الدخول بكلمة مرور</button></div>`;}
 function dangerCardHtml(){return `<div class="sect2">حذف البيانات</div><div class="dcard"><p>لا يمكن التراجع عن هذه الخطوات. تُنزَّل نسخة احتياطية تلقائياً قبل الحذف.</p><button class="b3" onclick="deleteAllBookings()">حذف كل الحجوزات</button><button class="b3" onclick="deleteAllExpenses()">حذف كل المصاريف</button><button class="b3" onclick="deleteAllMaintenance()">حذف كل مهام الصيانة</button></div>`;}
 
-load();D.month=todayIso().slice(0,7);loadFileHandle();applyBiz();renderNav();bootApp();autoExpTick();oldCopyNotice();
+load();D.month=todayIso().slice(0,7);loadFileHandle();applyBiz();renderNav();bootApp();autoExpTick();if(!CLOUD&&!READONLY&&!ghToken()&&isDemo())openLink();
 if(!CLOUD&&"serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 
