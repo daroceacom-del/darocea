@@ -759,6 +759,7 @@ window.addEventListener("unhandledrejection",function(e){var r=e.reason;show("Pr
 </div>
   <div id="pubSite" style="display:none"></div>
   <input type="file" id="restoreFile" accept=".json,application/json" style="display:none">
+  <input type="file" id="mergeFile" accept=".json,application/json" style="display:none" onchange="const f=this.files[0];this.value='';if(f)mergeCopy(f)">
   <input type="file" id="photoInput" accept="image/*" style="display:none">
   <input type="file" id="scPhoto" accept="image/*" multiple style="display:none">
   <input type="file" id="csvInput" accept=".csv,text/csv" style="display:none">
@@ -2435,12 +2436,21 @@ function gate(h){let g=document.getElementById("cloudGate");if(!h){if(g)g.remove
 async function cloudStart(){
   _cl.shadow=_loadShadow();
   if(_cl.shadow){_cl.ready=true;setCloud("load");}else gate("<h2>دار أوشيا</h2><p>جارٍ تحميل بياناتك…</p>");
-  const late=setTimeout(()=>{if(_cl.synced)return;setCloud("off");if(!_cl.ready)gate('<h2>تعذّر الاتصال</h2><p>تحققي من الإنترنت. ستظهر بياناتك وحدها عند عودة الاتصال.</p>');},12000);
-  try{_cl.db=await window.claude.use("db");}catch(e){}
+  const late=setTimeout(()=>cloudLate("بطء في الاتصال"),20000);
+  for(let i=0;i<3&&!_cl.db;i++){try{_cl.db=await window.claude.use("db");}catch(e){_cl.err=e&&(e.code||e.message);}if(!_cl.db)await new Promise(r=>setTimeout(r,1500));}
   if(!_cl.db){clearTimeout(late);setCloud("off");if(!_cl.ready)gate('<h2>افتحي الصفحة بحسابك</h2><p>بيانات دار أوشيا خاصة، ولا تظهر إلا بعد تسجيل الدخول بحسابك في Claude.</p>');return;}
-  _cl.db.collection("dar").onSnapshot(s=>{if(s.metadata.fromCache)return;clearTimeout(late);_cl.snap=s;_cl.synced=true;cloudPull();},()=>{setCloud("off");});
-  window.addEventListener("online",cloudPush);
+  _cl.late=late;cloudListen();setTimeout(cloudRead,3000);
+  setInterval(()=>{if(!_cl.synced||!_cl.live)cloudRead();},15000);
+  window.addEventListener("online",()=>{cloudRead();cloudPush();});
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)cloudRead();});
 }
+function cloudTake(s){clearTimeout(_cl.late);_cl.snap=s;_cl.synced=true;try{cloudPull();}catch(e){_cl.err=e&&e.message;cloudLate("تعذّر عرض البيانات");}}
+function cloudListen(){try{_cl.db.collection("dar").onSnapshot(s=>{if(s.metadata.fromCache)return;_cl.live=true;cloudTake(s);},e=>{_cl.live=false;_cl.err=e&&e.code;if(!_cl.synced)setCloud("off");setTimeout(cloudListen,30000);});}catch(e){_cl.err=e&&e.message;}}
+/* a plain read, for phones where the live connection is slow to start */
+async function cloudRead(){if(!_cl.db||_cl.busy||_cl.reading)return;_cl.reading=true;
+  try{const s=await Promise.race([_cl.db.collection("dar").limit(1000).get(),new Promise((_,no)=>setTimeout(()=>no({code:"timeout"}),15000))]);if(!_cl.busy&&!(s.metadata&&s.metadata.fromCache&&s.size===0))cloudTake(s);}
+  catch(e){_cl.err=e&&(e.code||e.message);}finally{_cl.reading=false;}}
+function cloudLate(t){if(_cl.ready){if(!_cl.synced)setCloud("off");return;}setCloud("off");gate("<h2>"+t+"</h2><p>المحاولة مستمرة، وستظهر بياناتك وحدها. تأكدي من الإنترنت ومن أنك داخل حسابك في Claude.</p><button class=\"b1\" onclick=\"cloudRead()\">إعادة المحاولة</button><p class=\"hint\" dir=\"ltr\">"+esc(_cl.err||"no answer")+"</p>");}
 function cloudPull(){
   if(_cl.busy||!_cl.snap||_cl.snap===_cl.seen)return;const s=_cl.snap;_cl.seen=s;
   const R=new Map(),docs=new Set();s.docs.forEach(d=>{docs.add(d.id);const r=(d.data()||{}).rows||{};Object.keys(r).forEach(k=>R.set(d.id+"|"+k,r[k]));});_cl.docs=docs;
@@ -2526,6 +2536,19 @@ function uiAsk(msg,o){o=o||{};return new Promise(res=>{const m=document.createEl
   const key=e=>{if(e.key==="Escape"){e.stopPropagation();no();}else if(e.key==="Enter"){e.preventDefault();e.stopPropagation();yes();}};document.addEventListener("keydown",key,true);
   b[0].onclick=yes;if(b[1])b[1].onclick=no;if(inp){inp.value=o.def||"";inp.focus();inp.select();}else b[0].focus();});}
 const uiConfirm=m=>uiAsk(m),uiPrompt=(m,d)=>uiAsk(m,{input:true,def:d,num:/^[\d.]*$/.test(d||"x")}),uiAlert=m=>uiAsk(m,{only:true});
+
+/* bring in what was recorded in an old copy on another device: only adds, never replaces */
+async function mergeCopy(file){
+  let o=null;try{o=_unwrap(await file.text());}catch(e){}if(!o){toast("هذا ليس ملف بيانات دار أوشيا");return;}
+  const kb=b=>[b.unit,b.ci].join("|"),ke=e=>[e.date,e.unit,e.cat,Number(e.amount)].join("|"),kt=t=>[t.date,t.dir,Number(t.amount)].join("|"),km=m=>[m.date,m.unit,arN(m.issue)].join("|");
+  const miss=(l,k,ok)=>{const n=new Map();(D[l]||[]).forEach(r=>{const q=k(r);n.set(q,(n.get(q)||0)+1);});return (o[l]||[]).filter(ok||(()=>true)).filter(r=>{const q=k(r),c=n.get(q)||0;if(c){n.set(q,c-1);return false;}return true;});};
+  const A={bookings:miss("bookings",kb,b=>!bkOverlap(b.unit,b.ci,b.co,null)),expenses:miss("expenses",ke,e=>!e.auto),maintenance:miss("maintenance",km),cashTransfers:miss("cashTransfers",kt)};
+  const n=A.bookings.length+A.expenses.length+A.maintenance.length+A.cashTransfers.length;if(!n){toast("لا جديد في هذه النسخة، كل ما فيها موجود");return;}
+  const L=A.bookings.slice(0,4).map(b=>"حجز "+b.unit+"، "+dAr(b.ci)).concat(A.expenses.slice(0,6).map(e=>e.cat+"، "+e.unit+"، "+dAr(e.date)+"، "+money(e.amount)));
+  if(!(await uiConfirm("وجدتُ في النسخة ما ليس عندك هنا:\n"+A.bookings.length+" حجزاً، "+A.expenses.length+" مصروفاً، "+A.cashTransfers.length+" حوالة، "+A.maintenance.length+" مهمة صيانة.\n\n"+L.join("\n")+(n>L.length?"\n…":"")+"\n\nهل أضيفها؟")))return;
+  withUndo("أُضيف "+n+" من النسخة الأخرى",()=>{Object.keys(A).forEach(l=>A[l].forEach(r=>D[l].push(Object.assign({},r,{id:seq++}))));});refreshView();}
+const SHARED_URL="https://claude.ai/artifact/YXneWiXFqs8kqHyL2efGZ8";
+function oldCopyNotice(){if(CLOUD||READONLY)return;gate('<h2>هذه النسخة القديمة</h2><p>ما تسجّلينه هنا يبقى على هذا الجهاز وحده. النسخة المشتركة واحدة على الجوال والآيباد والحاسوب.</p><a class="b1" style="text-decoration:none;width:100%" href="'+SHARED_URL+'">فتح النسخة المشتركة</a><button class="b2" style="width:100%;margin-top:9px" onclick="backup()">تنزيل ما سُجّل على هذا الجهاز</button><button class="b2" style="width:100%;margin-top:9px;border:0;color:var(--muted)" onclick="gate(\'\')">البقاء هنا للاطّلاع</button>');}
 
 /* =========================================================
    FAST ENTRY for touch: tap buttons, one-line entry, save-and-add
@@ -2925,10 +2948,10 @@ async function toCapex(id){if(READONLY)return;const m=D.maintenance.find(x=>x.id
 
 /* settings: data and backup card */
 function dataCardHtml(){const l=!CLOUD&&!!window.showOpenFilePicker;return `<div class="sect2" style="margin-top:0">البيانات والنسخ الاحتياطي</div><div class="dcard"><p>${D.bookings.length} حجزاً و${D.expenses.length} مصروفاً محفوظة على ${CLOUD?"كل أجهزتك":"هذا الجهاز"+(fileHandle?" وفي الملف المرتبط":"")}.</p>
-  ${l?`<button class="b2" onclick="linkFile()">ربط ملف البيانات</button>`:""}${fileHandle?`<button class="b2" onclick="syncFile(true)">تحديث من الملف</button>`:""}<button class="b2" onclick="backup()">تنزيل نسخة</button><button class="b2" onclick="document.getElementById('restoreFile').click()">فتح نسخة محفوظة</button><button class="b2" onclick="document.getElementById('csvInput').click()">استيراد حجوزات CSV</button><button class="b2" onclick="document.getElementById('expCsvInput').click()">استيراد مصاريف CSV</button><button class="b2" onclick="setPassword()">قفل الدخول بكلمة مرور</button></div>`;}
+  ${l?`<button class="b2" onclick="linkFile()">ربط ملف البيانات</button>`:""}${fileHandle?`<button class="b2" onclick="syncFile(true)">تحديث من الملف</button>`:""}<button class="b2" onclick="backup()">تنزيل نسخة</button><button class="b2" onclick="document.getElementById('restoreFile').click()">فتح نسخة محفوظة</button>${CLOUD?`<button class="b1" onclick="document.getElementById('mergeFile').click()">إضافة ما سُجّل على جهاز آخر</button>`:""}<button class="b2" onclick="document.getElementById('csvInput').click()">استيراد حجوزات CSV</button><button class="b2" onclick="document.getElementById('expCsvInput').click()">استيراد مصاريف CSV</button><button class="b2" onclick="setPassword()">قفل الدخول بكلمة مرور</button></div>`;}
 function dangerCardHtml(){return `<div class="sect2">حذف البيانات</div><div class="dcard"><p>لا يمكن التراجع عن هذه الخطوات. تُنزَّل نسخة احتياطية تلقائياً قبل الحذف.</p><button class="b3" onclick="deleteAllBookings()">حذف كل الحجوزات</button><button class="b3" onclick="deleteAllExpenses()">حذف كل المصاريف</button><button class="b3" onclick="deleteAllMaintenance()">حذف كل مهام الصيانة</button></div>`;}
 
-load();D.month=todayIso().slice(0,7);loadFileHandle();applyBiz();renderNav();bootApp();autoExpTick();
+load();D.month=todayIso().slice(0,7);loadFileHandle();applyBiz();renderNav();bootApp();autoExpTick();oldCopyNotice();
 if(!CLOUD&&"serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 
 
